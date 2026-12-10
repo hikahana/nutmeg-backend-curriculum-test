@@ -49,6 +49,24 @@ Rails チュートリアル本家は TDD（テスト駆動開発）だが、本�
 - その YAML を見ながら実装する（scaffold のコマンド引数も YAML から導かれる）
 - テストは「仕様どおり動いているかの検算」という位置づけ。網羅は目指さない
 
+仕様 YAML の形式（第2章で導入）：
+
+```yaml
+model: Micropost            # モデル名
+description: ユーザーが書く短い投稿
+attributes:                 # 列。scaffold / migration の引数になる
+  content:
+    type: text              # string / text / integer / boolean / references
+    description: 投稿の本文
+    validations:            # Rails の validates にそのまま対応させる
+      presence: true
+      length:
+        maximum: 140
+associations:
+  belongs_to: user
+  # on_delete: 削除時の扱いを日本語で書く（dependent に対応）
+```
+
 DDD との関係：
 
 - 書く仕様は「そのサービスが扱うもの（ドメイン）の定義」であり、DDD の入口にあたる
@@ -209,7 +227,7 @@ OpenAPI について：
   - 具体例で示す（太郎が自分のプロフィールは編集できるが花子のは編集できない）
 - ユーザー一覧・詳細・プロフィール編集を作る
   - form_with でのフォーム作成、バリデーションエラーの表示
-  - Turbo の 422 問題（`status: :unprocessable_entity` が必要）をハマりどころとして明示
+  - Turbo の 422 問題（`status: :unprocessable_content` が必要。Rails 8.1 では旧名の `:unprocessable_entity` は非推奨）をハマりどころとして明示
   - 更新成功時の flash
 - admin フラグの追加（Strong Parameters に含めてはいけない理由も説明）
 - Pundit 導入、UserPolicy の作成

@@ -695,10 +695,490 @@ git push -u origin main           <span class="cm"># GitHub へ送信</span></pr
 <div class="pnav"><button class="nb" onclick="go(0)">← 概要へ</button><button class="nb" onclick="go(2)">第2章へ →</button></div>
 </div>
 
-<!-- ═══ 第2〜8章・付録（執筆待ち） ═══ -->
+<!-- ═══ 第2章 ═══ -->
 <div class="chapter" id="ch-2">
-<div class="ch-head"><div class="tag">Phase 1 — 基礎</div><div class="num">第 2 章</div><h2>Toy アプリケーション（MVC 入門）</h2></div>
-<div class="todo"><b>この章は執筆中です。</b>HANDOFF.md の「第2章」の項に沿って、用語説明（MVC / scaffold / CRUD / REST と HTTP メソッド / マイグレーション）を冒頭に置き、仕様 YAML を書いてから scaffold する流れ、MVC のファイル対応、REST アクションは実質5つ、CLI 操作の練習、までを書く。</div>
+<div class="ch-head">
+  <div class="tag">Phase 1 — 基礎</div>
+  <div class="num">第 2 章</div>
+  <h2>Toy アプリケーション（MVC 入門）</h2>
+  <p class="ch-sum">練習用の小さなアプリ「toy_app」を作り、Rails の全体像をつかみます。<b>scaffold（スキャフォールド）</b>という自動生成機能を使うと、ユーザーの登録・一覧・編集・削除ができる画面が数行のコマンドで完成します。完成したものを動かしながら、「ブラウザで URL を開いてから画面が出るまでに、裏で何が起きているか」を追いかけるのがこの章の目的です。toy_app はこの章が終わったら使いません。第3章からは第1章の sample_app に戻り、同じ仕組みを自分の手で一つずつ作っていきます。</p>
+</div>
+
+<div class="goalbox">
+  <div class="gh">この章が終わると、できるようになること</div>
+  <ul>
+    <li>ターミナルで <code>pwd</code> <code>ls</code> <code>cd</code> を使い、作業フォルダを行き来できる</li>
+    <li>作るものを仕様 YAML に書き、そこから <code>rails generate scaffold</code> のコマンドを組み立てられる</li>
+    <li>ブラウザで URL を開いたときの処理の流れ（ルーティング → コントローラ → モデル → ビュー）を説明できる</li>
+    <li>主役の5つのアクション（index / show / create / update / destroy）と HTTP メソッドの対応を言える</li>
+    <li>モデルにバリデーション（入力ルール）と関連付け（has_many / belongs_to）を書き足せる</li>
+    <li>Rails コンソールでデータを作ったり取り出したりできる</li>
+  </ul>
+</div>
+
+<div class="pre">
+<div class="pre-h">この章の前に知っておきたいこと</div>
+<div class="pi">
+  <div class="t">MVC（モデル・ビュー・コントローラ）とは</div>
+  <div class="d">Rails のプログラムを、役割ごとに3種類に分けて書くための決まりごとです。<b>Model（モデル）</b>はデータとそのルールの担当で、データベースとのやりとりをします。<b>View（ビュー）</b>は見た目の担当で、ブラウザに返す HTML を作ります。<b>Controller（コントローラ）</b>は司令塔で、リクエストを受け取り、モデルにデータを頼み、ビューに表示を頼みます。役割が分かれているので、「見た目を変えたいならビュー」「ルールを変えたいならモデル」と、直す場所がすぐに分かります。</div>
+  <span class="a">たとえるなら：レストラン。注文を受けて厨房に伝えるホール係がコントローラ、食材庫から食材を出して調理する厨房がモデル、料理を皿に盛り付けて見栄えを整えるのがビュー</span>
+</div>
+<div class="pi">
+  <div class="t">scaffold（スキャフォールド）とは</div>
+  <div class="d">1つのコマンドで、モデル・コントローラ・ビュー・URL の設定・データベースの変更指示書をまとめて自動生成する機能です。英語で「建築現場の足場」という意味です。素早く動くものが作れる反面、生成されたコードは「何でも入り」で読みにくく、実務でそのまま使うことはあまりありません。この章では<b>全体像を見るための教材</b>として使います。</div>
+  <span class="a">たとえるなら：モデルルーム。家具まで揃っていて中を歩き回れるが、自分の暮らしに合わせるには結局作り直すことになる</span>
+</div>
+<div class="pi">
+  <div class="t">CRUD（クラッド）とは</div>
+  <div class="d">データに対する4つの基本操作、<b>C</b>reate（作る）・<b>R</b>ead（読む）・<b>U</b>pdate（更新する）・<b>D</b>elete（消す）の頭文字です。ほとんどの Web アプリは、この4つの組み合わせでできています。SNS の投稿も、ショッピングサイトのカートも、中身は CRUD です。</div>
+</div>
+<div class="pi">
+  <div class="t">REST（レスト）と HTTP メソッドとは</div>
+  <div class="d">ブラウザがサーバーに送るリクエストには、URL のほかに「何をしたいか」を表す <b>HTTP メソッド</b>が付いています。主なものは <code>GET</code>（見せて）・<code>POST</code>（新しく作って）・<code>PATCH</code>（書き換えて）・<code>DELETE</code>（消して）の4つです。<b>REST</b> は、「URL で対象（ユーザー、投稿など）を指し、HTTP メソッドで操作を表す」という設計の考え方です。たとえば同じ <code>/users/1</code> という URL でも、GET なら「1番のユーザーを見せて」、DELETE なら「1番のユーザーを消して」という意味になります。Rails はこの考え方に沿って作られています。</div>
+  <span class="a">たとえるなら：図書館の窓口。本（URL）を指さしながら「見せてください」「返却します」と言う。指さす本が同じでも、言う言葉（メソッド）で窓口の対応が変わる</span>
+</div>
+<div class="pi">
+  <div class="t">マイグレーションとは</div>
+  <div class="d">データベースの表（テーブル）を作ったり、列（カラム）を足したりするための<b>指示書</b>です。Ruby で書かれたファイルとして <code>db/migrate/</code> に溜まっていき、<code>rails db:migrate</code> を実行すると、まだ実行していない指示書が順番にデータベースへ反映されます。指示書がファイルとして残るので、チームの誰の PC でも同じ形のデータベースを再現できます。</div>
+  <span class="a">たとえるなら：日付つきのリフォーム指示書の束。上から順に実行すれば、誰がやっても同じ間取りになる</span>
+</div>
+</div>
+
+<div class="section">
+<div class="st">完成イメージ</div>
+<p class="x">この章を終えると、ユーザーと投稿（マイクロポスト）を登録・一覧表示・編集・削除できる、飾り気のないアプリができあがります。</p>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000/users/1</div></div>
+  <div class="mock-body">
+    <div style="color:green;margin-bottom:10px">User was successfully created.</div>
+    <div><b>Name:</b> 太郎</div>
+    <div style="margin-bottom:12px"><b>Email:</b> taro@example.com</div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px">投稿一覧</div>
+    <ul style="margin:0 0 12px 20px"><li>はじめての投稿</li><li>Rails は便利！</li></ul>
+    <div><span style="color:#2563eb;text-decoration:underline">Edit this user</span> | <span style="color:#2563eb;text-decoration:underline">Back to users</span></div>
+    <div style="margin-top:8px"><span style="border:1px solid #999;border-radius:3px;padding:1px 6px;background:#eee">Destroy this user</span></div>
+  </div>
+</div>
+<div class="mock-cap">▲ 第2章のゴール：ユーザーの詳細ページに、そのユーザーの投稿が並ぶ</div>
+<p class="x">作るデータは2種類だけです。</p>
+<table class="tbl">
+<thead><tr><th>データ</th><th>持っている項目</th><th>ルール</th></tr></thead>
+<tbody>
+<tr><td>User（ユーザー）</td><td>name（名前）、email（メールアドレス）</td><td>名前とメールアドレスは空にできない</td></tr>
+<tr><td>Micropost（マイクロポスト＝短い投稿）</td><td>content（本文）、user_id（誰の投稿か）</td><td>本文は空にできず、140文字まで。必ずどれかのユーザーのもの</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">
+<div class="st">準備：ターミナルで迷子にならないために</div>
+<p class="x">この章では、第1章の <code>sample_app</code> とは別のフォルダに新しいアプリを作ります。フォルダを移動する場面が増えるので、先にターミナルの「今どこにいるか」を確かめる操作を練習しておきます。ターミナルには常に<b>今いるフォルダ（カレントディレクトリ）</b>があり、コマンドはそのフォルダを基準に実行されます。<code>docker compose</code> のコマンドも、<code>docker-compose.yml</code> があるフォルダで打たないと動きません。</p>
+<table class="tbl">
+<thead><tr><th>コマンド</th><th>意味</th><th>使う場面</th></tr></thead>
+<tbody>
+<tr><td><code>pwd</code></td><td>今いるフォルダの場所を表示する（<b>p</b>rint <b>w</b>orking <b>d</b>irectory）</td><td>「どこにいるか分からなくなった」とき、まずこれ</td></tr>
+<tr><td><code>ls</code></td><td>今いるフォルダの中身を一覧表示する（<b>l</b>i<b>s</b>t）</td><td>目的のファイルがあるか確かめる</td></tr>
+<tr><td><code>cd フォルダ名</code></td><td>そのフォルダに移動する（<b>c</b>hange <b>d</b>irectory）</td><td>作業場所を変える</td></tr>
+<tr><td><code>cd ..</code></td><td>1つ上のフォルダに戻る</td><td>隣のフォルダに移りたいとき、一度上に戻る</td></tr>
+<tr><td><code>cd ~</code></td><td>ホームフォルダ（自分専用の一番上のフォルダ）に戻る</td><td>完全に迷子になったときの避難場所</td></tr>
+</tbody>
+</table>
+<div class="etabs">
+  <button class="etab active" data-env="mac">macOS</button>
+  <button class="etab" data-env="wsl">Windows WSL</button>
+  <button class="etab" data-env="win">Windows ネイティブ</button>
+</div>
+<div class="epanel active" data-env="mac">
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>pwd
+<span class="cm"># → /Users/あなたの名前/sample_app</span>
+ls
+<span class="cm"># → Dockerfile  Gemfile  app  config  docker-compose.yml …</span></pre></div>
+</div>
+<div class="epanel" data-env="wsl">
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>pwd
+<span class="cm"># → /home/あなたの名前/sample_app</span>
+ls
+<span class="cm"># → Dockerfile  Gemfile  app  config  docker-compose.yml …</span></pre></div>
+</div>
+<div class="epanel" data-env="win">
+<p class="x">PowerShell でも <code>pwd</code> <code>ls</code> <code>cd</code> はそのまま使えます。表示の形が少し違うだけです。フォルダの区切りは <code>\</code> と表示されますが、入力するときは <code>/</code> でも構いません。</p>
+<div class="cb"><div class="ch-bar"><span class="clang">powershell</span><span class="cwhere w-host">ホスト</span></div><pre>pwd
+<span class="cm"># → C:\Users\あなたの名前\sample_app</span>
+ls
+<span class="cm"># → Mode  LastWriteTime  Length  Name の表の形で一覧が出る</span></pre></div>
+</div>
+<div class="pr"><div class="pr-h">ミニ練習 1</div>
+<p>① <code>sample_app</code> の中で <code>cd app</code> → <code>ls</code> を実行し、<code>controllers</code> <code>models</code> <code>views</code> の3つのフォルダがあることを確かめましょう（これが MVC の3つです）。② <code>cd ..</code> で戻り、<code>pwd</code> で <code>sample_app</code> に戻れたことを確認しましょう。</p></div>
+</div>
+
+<div class="section">
+<div class="st">実装ステップ</div>
+<div class="steps">
+
+<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="stitle">sample_app を止めて、toy_app のフォルダを作る</div>
+<div class="sd">sample_app のサーバーが動いたままだと、3000番ポートの取り合いになって toy_app が起動できません。先に止めておきます。sample_app のサーバーを動かしているターミナルで <code>Ctrl + C</code> を押してから、次を実行します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre><span class="cm"># sample_app のフォルダで実行する</span>
+docker compose down</pre></div>
+<div class="sd">次に、sample_app の隣に toy_app のフォルダを作り、第1章で書いた Docker の設定ファイル2つをコピーします。中身は同じものを使い回せます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>cd ..                                  <span class="cm"># sample_app の1つ上へ</span>
+mkdir toy_app                          <span class="cm"># toy_app フォルダを作る</span>
+cd toy_app
+cp ../sample_app/Dockerfile .          <span class="cm"># 「.」は「今いるフォルダへ」の意味</span>
+cp ../sample_app/docker-compose.yml .
+code .                                 <span class="cm"># VS Code で開く</span></pre></div>
+<div class="note"><b>Windows ネイティブ（PowerShell）の場合：</b>上のコマンドはそのまま動きます。PowerShell の <code>cp</code> は <code>Copy-Item</code> の別名で、<code>/</code> 区切りのパスも受け付けます。</div>
+</div></div>
+
+<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="stitle">toy_app の雛形を作る（第1章の復習）</div>
+<div class="sd">第1章の手順3〜5と同じことを、アプリ名を <code>toy_app</code> にして行います。フォルダごとにライブラリの保存領域が別になるので、ライブラリのインストールにまた数分かかります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose build
+docker compose run --rm web bash -c <span class="str">"gem install rails -v '~&gt; 8.1.0' &amp;&amp; rails new . --name=toy_app --database=postgresql --skip-test --skip-docker --skip-kamal --skip-ci"</span></pre></div>
+<div class="sd"><code>config/database.yml</code> の <code>default:</code> に、第1章と同じ3行（<code>host: db</code> <code>username: postgres</code> <code>password: password</code>）を書き足してから、データベースを作って起動します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bin/rails db:create
+<span class="cm"># → Created database 'toy_app_development' と 'toy_app_test' の2行が出る</span>
+docker compose up</pre></div>
+<div class="hint"><b>確認：</b><code>http://localhost:3000</code> で Rails のウェルカムページが出れば準備完了です。ここから先のコマンドは、サーバーを動かしたまま<b>別のターミナル</b>（<code>toy_app</code> フォルダ）で打ちます。</div>
+</div></div>
+
+<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="stitle">仕様を書く：User とは何か</div>
+<div class="sd">いきなりコマンドを打つ前に、「何を作るか」をファイルに書きます。これが本カリキュラムの進め方（SDD）の第一歩です。VS Code で <code>docs</code> フォルダ、その中に <code>specs</code> フォルダを作り、<code>user.yml</code> を新規作成します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml</span></div><pre><span class="cm"># モデルの名前（英語・単数形・先頭は大文字）</span>
+<span class="fn">model:</span> User
+<span class="fn">description:</span> toy_app を使う人
+
+<span class="cm"># 持っている項目（データベースの列になる）</span>
+<span class="fn">attributes:</span>
+  <span class="fn">name:</span>
+    type: string          <span class="cm"># 短い文字列</span>
+    description: 表示名
+  <span class="fn">email:</span>
+    type: string
+    description: メールアドレス</pre></div>
+<div class="sd"><b>YAML（ヤムル）の読み方：</b><code>キー: 値</code> の形で情報を並べるファイル形式です。字下げ（スペース2つ）で「この項目はこの中に含まれる」という入れ子を表します。<code>#</code> から後ろはメモ（コメント）で、プログラムには影響しません。</div>
+<div class="sd"><b>type に書ける主な型：</b></div>
+<table class="tbl">
+<thead><tr><th>type</th><th>入るもの</th><th>例</th></tr></thead>
+<tbody>
+<tr><td><code>string</code></td><td>短い文字列（1行程度）</td><td>名前、メールアドレス、タイトル</td></tr>
+<tr><td><code>text</code></td><td>長い文字列（何行でも）</td><td>本文、説明文</td></tr>
+<tr><td><code>integer</code></td><td>整数</td><td>個数、年齢</td></tr>
+<tr><td><code>boolean</code></td><td>はい / いいえ（true / false）</td><td>公開するかどうか、管理者かどうか</td></tr>
+<tr><td><code>references</code></td><td>別のデータへの参照（「誰の」「どれの」）</td><td>投稿したユーザー</td></tr>
+</tbody>
+</table>
+<div class="sdd"><b>仕様からコマンドへ：</b>この YAML を見れば、生成コマンドは機械的に決まります。<code>model</code> がモデル名、<code>attributes</code> が <code>項目名:型</code> の並びになります。<br><code>model: User</code> ＋ <code>name: string</code> ＋ <code>email: string</code><br>→ <code>rails generate scaffold User name:string email:string</code></div>
+</div></div>
+
+<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="stitle">scaffold で Users を一気に作る</div>
+<div class="sd">仕様から組み立てたコマンドを実行します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate scaffold User name:string email:string</pre></div>
+<div class="sd"><code>create</code> から始まる行がずらっと表示されます。1行が1ファイルです。主なものを MVC に当てはめると次のようになります。</div>
+<div class="tree"><span class="d">toy_app/</span>
+├── <span class="d">app/</span>
+│   ├── <span class="d">models/</span>
+│   │   └── <span class="h">user.rb</span>                  <span class="c"># M：ユーザーのデータとルール</span>
+│   ├── <span class="d">controllers/</span>
+│   │   └── <span class="h">users_controller.rb</span>      <span class="c"># C：7つのアクション（処理）が並ぶ</span>
+│   └── <span class="d">views/</span>
+│       └── <span class="d">users/</span>                   <span class="c"># V：画面のテンプレート</span>
+│           ├── index.html.erb       <span class="c"># 一覧ページ</span>
+│           ├── show.html.erb        <span class="c"># 詳細ページ</span>
+│           ├── new.html.erb         <span class="c"># 新規作成フォームのページ</span>
+│           ├── edit.html.erb        <span class="c"># 編集フォームのページ</span>
+│           ├── _form.html.erb       <span class="c"># new と edit で共通のフォーム部品</span>
+│           └── _user.html.erb       <span class="c"># ユーザー1人分の表示部品</span>
+├── <span class="d">config/</span>
+│   └── <span class="h">routes.rb</span>                    <span class="c"># resources :users が1行追加される</span>
+└── <span class="d">db/</span>
+    └── <span class="d">migrate/</span>
+        └── <span class="h">20XXXXXXXXXXXX_create_users.rb</span>  <span class="c"># users テーブルを作る指示書</span></div>
+<div class="sd">マイグレーション（指示書）を開いてみましょう。ファイル名の先頭の数字は作られた日時で、実行する順番を表しています。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">db/migrate/20XXXXXXXXXXXX_create_users.rb</span></div><pre><span class="kw">class</span> <span class="cl">CreateUsers</span> &lt; <span class="cl">ActiveRecord</span>::<span class="cl">Migration</span>[<span class="nm">8.1</span>]
+  <span class="kw">def</span> <span class="fn">change</span>
+    create_table <span class="str">:users</span> <span class="kw">do</span> |t|    <span class="cm"># users という表を作る</span>
+      t.string <span class="str">:name</span>                <span class="cm"># name 列（文字列）</span>
+      t.string <span class="str">:email</span>               <span class="cm"># email 列（文字列）</span>
+
+      t.timestamps                  <span class="cm"># 作成日時・更新日時の列（自動で付く）</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">仕様 YAML に書いた2つの項目が、そのまま列として並んでいます。<code>id</code>（通し番号）の列は書かなくても自動で作られます。まだ指示書を書いただけなので、データベースは変わっていません。実行します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails db:migrate
+<span class="cm"># → == CreateUsers: migrating ==</span>
+<span class="cm"># → -- create_table(:users)</span>
+<span class="cm"># → == CreateUsers: migrated ==</span></pre></div>
+<div class="note"><b>サーバーの再起動は不要です。</b>コードやデータベースの変更は、ブラウザを再読み込みすれば反映されます。再起動が必要になるのは、<code>Gemfile</code> や <code>config/</code> の一部の設定を変えたときだけです。</div>
+</div></div>
+
+<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="stitle">ブラウザでユーザーを操作してみる</div>
+<div class="sd"><code>http://localhost:3000/users</code> を開きます。まだ誰もいないので、見出しと「New user」というリンクだけが表示されます。次の順に操作してみましょう。</div>
+<div class="sd">
+① 「New user」をクリック → 名前とメールアドレスを入れて「Create User」。<br>
+② 作成したユーザーの詳細ページ（<code>/users/1</code>）に移動し、緑色で「User was successfully created.」と出ます。<br>
+③ 「Edit this user」で名前を変えて「Update User」。<br>
+④ 「Back to users」で一覧に戻り、何人か追加してみます。<br>
+⑤ ユーザーの詳細ページで「Destroy this user」を押すと、そのユーザーが削除されます。
+</div>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000/users</div></div>
+  <div class="mock-body">
+    <div style="font-size:20px;font-weight:700;margin-bottom:10px">Users</div>
+    <div><b>Name:</b> 太郎</div><div><b>Email:</b> taro@example.com</div>
+    <div style="margin:4px 0 10px;color:#2563eb;text-decoration:underline">Show this user</div>
+    <div><b>Name:</b> 花子</div><div><b>Email:</b> hanako@example.com</div>
+    <div style="margin:4px 0 10px;color:#2563eb;text-decoration:underline">Show this user</div>
+    <div style="color:#2563eb;text-decoration:underline">New user</div>
+  </div>
+</div>
+<div class="mock-cap">▲ ユーザーを2人登録したあとの一覧ページ</div>
+<div class="sd">いま使った URL とアクションの対応を、コンテナ内で確かめられます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails routes -c users</pre></div>
+<div class="sd">結果を整理すると次の表になります。<b>同じ URL でも、HTTP メソッドが違えば別のアクションが動く</b>点に注目してください。</div>
+<table class="tbl">
+<thead><tr><th>HTTP メソッド</th><th>URL</th><th>アクション</th><th>やること</th></tr></thead>
+<tbody>
+<tr><td>GET</td><td><code>/users</code></td><td><b>index</b></td><td>全件取得：ユーザー一覧を表示する</td></tr>
+<tr><td>GET</td><td><code>/users/1</code></td><td><b>show</b></td><td>1件取得：1番のユーザーを表示する</td></tr>
+<tr><td>POST</td><td><code>/users</code></td><td><b>create</b></td><td>新規作成：送られてきた内容でユーザーを作る</td></tr>
+<tr><td>PATCH</td><td><code>/users/1</code></td><td><b>update</b></td><td>更新：1番のユーザーを書き換える</td></tr>
+<tr><td>DELETE</td><td><code>/users/1</code></td><td><b>destroy</b></td><td>削除：1番のユーザーを消す</td></tr>
+<tr><td>GET</td><td><code>/users/new</code></td><td>new</td><td>（補助）新規作成フォームを表示するだけ</td></tr>
+<tr><td>GET</td><td><code>/users/1/edit</code></td><td>edit</td><td>（補助）編集フォームを表示するだけ</td></tr>
+</tbody>
+</table>
+<div class="hint"><b>主役は上の5つです。</b>データを実際に読み書きするのは index / show / create / update / destroy の5つで、CRUD の4操作（読む操作は一覧と1件の2種類）にぴったり対応します。new と edit は「入力欄を表示する」だけの補助役で、実際の保存は、フォームの送信先である create と update が行います。画面を持たない API を作る場合は、new と edit はそもそも不要になります。</div>
+<div class="note"><b>PUT について：</b><code>rails routes</code> の結果には <code>PUT /users/1</code> も出てきます。PATCH と同じく update につながる古い書き方で、今は PATCH を使うと覚えておけば十分です。</div>
+<div class="pr"><div class="pr-h">ミニ練習 2</div>
+<p>① メールアドレスを空にしてユーザーを作ってみましょう。作れてしまうはずです（ステップ8で直します）。② 一覧ページで「Show this user」にマウスを乗せ、ブラウザの左下に出るリンク先の URL を確かめましょう。③ <code>/users/1/edit</code> を開いたとき、どのファイルの HTML が表示されているかを、ツリー図から探してみましょう。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="stitle">裏側を追いかける：1つのリクエストの旅</div>
+<div class="sd">ブラウザで <code>/users</code> を開いてから一覧が表示されるまでに、Rails の中では次のことが順番に起きています。</div>
+<div class="flow">
+  <div class="fnode">① ブラウザ<br><span>GET /users</span></div>
+  <div class="farr">→</div>
+  <div class="fnode">② ルーティング<br><span>config/routes.rb</span></div>
+  <div class="farr">→</div>
+  <div class="fnode">③ コントローラ<br><span>users#index</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">④ モデル<br><span>User.all</span></div>
+  <div class="farr">⇄</div>
+  <div class="fnode db">⑤ データベース<br><span>users テーブル</span></div>
+  <div class="farr">→</div>
+  <div class="fnode v">⑥ ビュー<br><span>index.html.erb</span></div>
+  <div class="farr">→</div>
+  <div class="fnode">⑦ ブラウザ<br><span>HTML を表示</span></div>
+</div>
+<div class="sd"><b>② ルーティング：</b>リクエストの「HTTP メソッド ＋ URL」を見て、どのコントローラのどのアクションに任せるかを決めます。scaffold が追加したのはたった1行です。<code>resources :users</code> と書くだけで、ステップ5の表の7つの対応がまとめて設定されます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/routes.rb</span></div><pre><span class="cl">Rails</span>.application.routes.draw <span class="kw">do</span>
+  resources <span class="str">:users</span>   <span class="cm"># users に関する7つの URL をまとめて用意する</span>
+  <span class="cm"># （以下、自動生成された行が続く）</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><b>③④⑤ コントローラとモデル：</b><code>users_controller.rb</code> の <code>index</code> を見ると、中身は1行です。<code>User.all</code> で「ユーザーを全部ください」とモデルに頼み、モデルがデータベースから取り出した結果を <code>@users</code> という入れ物に入れています。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/users_controller.rb（抜粋）</span></div><pre><span class="kw">class</span> <span class="cl">UsersController</span> &lt; <span class="cl">ApplicationController</span>
+  <span class="cm"># GET /users</span>
+  <span class="kw">def</span> <span class="fn">index</span>
+    @users = <span class="cl">User</span>.all   <span class="cm"># 全ユーザーを取り出して @users に入れる</span>
+  <span class="kw">end</span>
+  <span class="cm"># （show, new, edit, create, update, destroy が続く）</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">先頭に <code>@</code> が付いた変数を<b>インスタンス変数</b>といいます。コントローラで <code>@</code> 付きの変数に入れたものは、ビューから読み出せます。コントローラからビューへの「受け渡し用の箱」です。</div>
+<div class="sd"><b>⑥ ビュー：</b><code>index</code> アクションの処理が終わると、Rails は自動的に <code>app/views/users/index.html.erb</code> を使って HTML を作ります。<code>.erb</code> は「HTML の中に Ruby を埋め込めるファイル」で、<code>&lt;% %&gt;</code> の中に Ruby を書きます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/index.html.erb（抜粋）</span></div><pre>&lt;h1&gt;Users&lt;/h1&gt;
+
+&lt;div id=<span class="str">"users"</span>&gt;
+  <span class="kw">&lt;% @users.each do |user| %&gt;</span>     <span class="cm">&lt;%# コントローラから届いた @users を1人ずつ取り出す %&gt;</span>
+    <span class="kw">&lt;%= render user %&gt;</span>              <span class="cm">&lt;%# 1人分の表示部品（_user.html.erb）を使う %&gt;</span>
+    &lt;p&gt;<span class="kw">&lt;%= link_to "Show this user", user %&gt;</span>&lt;/p&gt;
+  <span class="kw">&lt;% end %&gt;</span>
+&lt;/div&gt;</pre></div>
+<div class="sd"><code>&lt;% %&gt;</code> は「Ruby を実行するだけ」、<code>&lt;%= %&gt;</code>（<code>=</code> 付き）は「実行した結果を HTML に書き出す」という違いがあります。<code>each</code> は「中身を1つずつ取り出して繰り返す」命令で、第4章で詳しく扱います。</div>
+<div class="sd"><b>モデルはほぼ空っぽ：</b>最後に <code>app/models/user.rb</code> を開いてみてください。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">中身が何もないのに <code>User.all</code> でデータベースからデータを取り出せるのは、<code>&lt; ApplicationRecord</code> の部分で「データベースを扱う機能一式」を受け継いでいるからです。この「受け継ぐ（継承）」の仕組みは第4章で種明かしします。今は「モデルは最初から多くの機能を持っている」とだけ覚えておけば大丈夫です。</div>
+<div class="sd"><b>ログでも確かめられる：</b><code>docker compose up</code> を実行しているターミナルを見ると、ページを開くたびに次のような記録（ログ）が流れています。上で説明した旅が、そのまま書かれています。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">log</span><span class="cwhere w-host">ホスト（サーバーのターミナル）</span></div><pre>Started GET <span class="str">"/users"</span> for 192.168.65.1          <span class="cm"># ① リクエストが届いた</span>
+Processing by UsersController#index as HTML     <span class="cm"># ②③ users#index に振り分けられた</span>
+  User Load (0.5ms)  SELECT "users".* FROM "users"   <span class="cm"># ④⑤ データベースから取り出した</span>
+  Rendered users/index.html.erb within layouts/application  <span class="cm"># ⑥ ビューで HTML を作った</span>
+Completed 200 OK in 25ms                        <span class="cm"># ⑦ ブラウザへ返した</span></pre></div>
+<div class="note"><b>「Cannot render console from 192.168…」という行について：</b>ログには、リクエストのたびにこの行も出ます。エラー画面にブラウザ版のコンソールを出す機能が、Docker 経由のアクセスを安全のために止めている、という知らせです。アプリの動作には影響しないので、気にしなくて構いません。</div>
+<div class="hint"><b>このログの読み方は、エラーが起きたときの最大の手がかりになります。</b>付録A「困ったときは」で詳しく扱います。</div>
+</div></div>
+
+<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="stitle">Microposts も仕様から作る</div>
+<div class="sd">2つ目のデータ、マイクロポスト（短い投稿）を作ります。手順は Users と同じです。まず仕様を書きます。今回は「ルール」と「他のデータとのつながり」も書き込みます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/micropost.yml</span></div><pre><span class="fn">model:</span> Micropost
+<span class="fn">description:</span> ユーザーが書く短い投稿
+
+<span class="fn">attributes:</span>
+  <span class="fn">content:</span>
+    type: text
+    description: 投稿の本文
+    validations:              <span class="cm"># 入力ルール</span>
+      presence: true          <span class="cm"># 空は不可</span>
+      length:
+        maximum: 140          <span class="cm"># 140文字まで</span>
+  <span class="fn">user:</span>
+    type: references          <span class="cm"># どのユーザーの投稿か</span>
+    description: 投稿したユーザー
+
+<span class="fn">associations:</span>                <span class="cm"># 他のモデルとのつながり</span>
+  belongs_to: user            <span class="cm"># 投稿は1人のユーザーに属する</span></pre></div>
+<div class="sd">生成コマンドに使うのは <code>attributes</code> の名前と型だけです。<code>validations</code> と <code>associations</code> は、生成後に自分でモデルへ書き足します（ステップ8・9）。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate scaffold Micropost content:text user:references
+docker compose exec web bin/rails db:migrate</pre></div>
+<div class="sd">生成されたマイグレーションを見ると、<code>user:references</code> が <code>t.references :user, null: false, foreign_key: true</code> になっています。これは「<code>user_id</code> という列を作り、空にはできず、必ず実在するユーザーの番号しか入れられない」という意味です。<code>foreign_key</code>（外部キー）は、データベース自身が「存在しないユーザーへの参照」を拒否する仕組みです。</div>
+<div class="sd"><code>http://localhost:3000/microposts/new</code> を開くと、Content（本文）と User（ユーザーの番号）の入力欄があります。User 欄にステップ5で作ったユーザーの番号（<code>1</code> など）を入れて、投稿を作ってみましょう。<code>config/routes.rb</code> には <code>resources :microposts</code> が追加されていて、URL とアクションの対応は Users とまったく同じ形です。</div>
+<div class="pr"><div class="pr-h">ミニ練習 3</div>
+<p>① User 欄に存在しない番号（<code>999</code> など）を入れて投稿してみましょう。「User must exist」と出て保存されないはずです。これは生成されたモデルの <code>belongs_to :user</code> の働きです。② 本文に140文字を超える長い文章を入れて投稿してみましょう。今はまだ保存できてしまいます。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="stitle">仕様のルールをモデルに書く（バリデーション）</div>
+<div class="sd">仕様に書いた「空は不可」「140文字まで」を実装します。データのルールはモデルの担当です。<b>バリデーション</b>は、保存する前にデータをチェックし、ルールに合わなければ保存を止める仕組みです。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/micropost.rb</span></div><pre><span class="kw">class</span> <span class="cl">Micropost</span> &lt; <span class="cl">ApplicationRecord</span>
+  belongs_to <span class="str">:user</span>
+  <span class="cm"># 仕様 validations の通り：空は不可、140文字まで</span>
+  validates <span class="str">:content</span>, presence: <span class="kw">true</span>, length: { maximum: <span class="nm">140</span> }
+<span class="kw">end</span></pre></div>
+<div class="sd">仕様 YAML の <code>presence: true</code> と <code>length: maximum: 140</code> が、ほぼそのままの形でコードになっているのが分かります。保存したら、もう一度141文字以上の投稿を試してください。</div>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000/microposts/new</div></div>
+  <div class="mock-body">
+    <div style="font-size:20px;font-weight:700;margin-bottom:10px">New micropost</div>
+    <div style="color:red;margin-bottom:10px"><div style="font-weight:700;font-size:15px">1 error prohibited this micropost from being saved:</div><ul style="margin-left:20px"><li>Content is too long (maximum is 140 characters)</li></ul></div>
+    <div>Content</div>
+    <div style="border:1px solid #bbb;height:44px;margin:4px 0 8px;padding:4px;color:#888;font-size:12px">あああああああああああああああ…</div>
+    <div style="margin-top:6px"><span style="border:1px solid #999;border-radius:3px;padding:1px 6px;background:#eee">Create Micropost</span></div>
+  </div>
+</div>
+<div class="mock-cap">▲ ルール違反の投稿は保存されず、理由が表示される</div>
+<div class="sdd"><b>仕様を先に書いた効果：</b>「どんなルールにするか」をコードを書く前に決めてあるので、実装は仕様を写すだけです。あとから「なぜ140文字なのか」と聞かれても、仕様ファイルを見れば答えられます。</div>
+</div></div>
+
+<div class="step"><div class="snum">9</div><div class="sbody">
+<div class="stitle">ユーザーと投稿をつなぐ（関連付け）</div>
+<div class="sd">マイクロポスト側には <code>belongs_to :user</code>（1人のユーザーに属する）が自動で書かれていました。逆向き、つまり「ユーザーはたくさんの投稿を持つ」もユーザー側に書きます。まず仕様に追記します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml（末尾に追記）</span></div><pre><span class="fn">associations:</span>
+  has_many: microposts        <span class="cm"># ユーザーはたくさんの投稿を持つ</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+  has_many <span class="str">:microposts</span>   <span class="cm"># ユーザーはたくさんの投稿を持つ</span>
+<span class="kw">end</span></pre></div>
+<table class="tbl">
+<thead><tr><th>書く場所</th><th>書き方</th><th>意味</th><th>使えるようになるもの</th></tr></thead>
+<tbody>
+<tr><td>Micropost</td><td><code>belongs_to :user</code></td><td>投稿は1人のユーザーに属する</td><td><code>micropost.user</code> で投稿者を取り出せる</td></tr>
+<tr><td>User</td><td><code>has_many :microposts</code></td><td>ユーザーはたくさんの投稿を持つ</td><td><code>user.microposts</code> でそのユーザーの投稿一覧を取り出せる</td></tr>
+</tbody>
+</table>
+<div class="sd"><b>ここで1つ実験：</b>投稿を持っているユーザーの詳細ページで「Destroy this user」を押してみてください。<code>ActiveRecord::InvalidForeignKey</code> という赤いエラー画面になります。データベースが「このユーザーを消すと、投稿が存在しないユーザーを指してしまう」と判断し、削除を拒否したのです（ステップ7の外部キーの働きです）。</div>
+<div class="sd">「ユーザーを消したら、そのユーザーの投稿も一緒に消す」と決めて、仕様とモデルの両方に書きます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml（associations を書き換え）</span></div><pre><span class="fn">associations:</span>
+  has_many: microposts
+  on_delete: ユーザーを削除したら、そのユーザーの投稿も削除する</pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+  <span class="cm"># dependent: :destroy ＝ ユーザーを消すとき、投稿も一緒に消す</span>
+  has_many <span class="str">:microposts</span>, dependent: <span class="str">:destroy</span>
+<span class="kw">end</span></pre></div>
+<div class="hint"><b>確認：</b>もう一度「Destroy this user」を押すと、今度はユーザーが削除され、一覧に戻ります。<code>/microposts</code> を開くと、そのユーザーの投稿も消えています。</div>
+<div class="note"><b>エラーは「仕様の抜け」を教えてくれた：</b>最初の仕様には「ユーザーを消したとき投稿をどうするか」が書かれていませんでした。エラーをきっかけにルールを決め、仕様に足して実装する、というのは実務でもよくある流れです。</div>
+</div></div>
+
+<div class="step"><div class="snum">10</div><div class="sbody">
+<div class="stitle">Rails コンソールでデータを直接さわる</div>
+<div class="sd"><b>Rails コンソール</b>は、アプリの中に入り込んで、Ruby のコードを1行ずつ試せる対話型の道具です。画面を作らなくても、モデルの動きをすぐに確かめられます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails console</pre></div>
+<div class="sd"><code>toy-app(dev)&gt;</code> のような表示が出たら、コンソールの中です。ここに Ruby のコードを打って Enter を押すと、結果がすぐに返ってきます。次の4行を1行ずつ試してみましょう。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>user = <span class="cl">User</span>.create(name: <span class="str">"花子"</span>, email: <span class="str">"hanako@example.com"</span>)   <span class="cm"># ユーザーを作って保存</span>
+user.microposts.create(content: <span class="str">"こんにちは"</span>)   <span class="cm"># 花子の投稿を作る（user_id は自動で入る）</span>
+user.microposts                               <span class="cm"># 花子の投稿一覧</span>
+<span class="cl">Micropost</span>.first.user                          <span class="cm"># 最初の投稿を書いたユーザー</span></pre></div>
+<div class="sd">最後の行の結果は、次のように表示されます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>#&lt;User:0x0000717de43362c8
+ id: 2,
+ name: <span class="str">"花子"</span>,
+ email: <span class="str">"[FILTERED]"</span>,
+ created_at: <span class="str">"2026-12-10 15:12:53.454220000 +0000"</span>,
+ updated_at: <span class="str">"2026-12-10 15:12:53.454220000 +0000"</span>&gt;</pre></div>
+<div class="note"><b>email が [FILTERED] になるのはなぜ？：</b>メールアドレスのような個人情報は、うっかり画面やログに出ないよう、表示するときだけ伏せられます。データベースにはちゃんと保存されています。<code>user.email</code> と打てば中身を確認できます。</div>
+<div class="sd">コンソールで作ったデータは、ブラウザの <code>/users</code> にも出てきます。画面から入れたデータも、コンソールから入れたデータも、同じデータベースに入っているからです。終わるときは <code>exit</code> と打ちます。</div>
+<div class="pr"><div class="pr-h">ミニ練習 4</div>
+<p>① コンソールで <code>Micropost.new(content: "あ" * 141, user: User.first).valid?</code> を実行し、<code>false</code>（ルール違反）が返ることを確かめましょう。続けて <code>.errors.full_messages</code> を付けて実行すると、理由が表示されます。② <code>User.count</code> と <code>Micropost.count</code> で、それぞれ何件あるかを数えてみましょう。</p></div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
+<div class="st">scaffold の弱点と、この先の章</div>
+<p class="x">数行のコマンドで動くアプリができましたが、このままでは実用になりません。足りないものと、それをどの章で身につけるかをまとめておきます。</p>
+<table class="tbl">
+<thead><tr><th>足りないもの</th><th>どうなっているか</th><th>身につける章</th></tr></thead>
+<tbody>
+<tr><td>見た目</td><td>装飾がなく、ページ同士のつながり（メニューなど）もない</td><td>第5章</td></tr>
+<tr><td>テスト</td><td>「ちゃんと動くか」を自動で確かめる仕組みがない</td><td>第3章</td></tr>
+<tr><td>しっかりしたルール</td><td>メールアドレスの形式チェックや重複チェックがない</td><td>第6章</td></tr>
+<tr><td>ログイン</td><td>誰でも全員のデータを作れるし、消せる</td><td>第7章</td></tr>
+<tr><td>権限</td><td>他人のプロフィールを書き換えられる</td><td>第8章</td></tr>
+<tr><td>読みやすさ</td><td>生成されたコードが多く、どこが大事か分かりにくい</td><td>第3章以降、必要なものだけを自分で書く</td></tr>
+</tbody>
+</table>
+<div class="sd">最後に toy_app を片付けます。サーバーのターミナルで <code>Ctrl + C</code> を押してから実行してください。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose down       <span class="cm"># toy_app のコンテナを止める</span>
+cd ../sample_app          <span class="cm"># 第3章は sample_app で進める</span></pre></div>
+<div class="note"><b>toy_app を GitHub に上げるかは任意です。</b>練習用なので、手元に残しておくだけで構いません。上げたい場合は、第1章の手順1・7と同じ要領で <code>toy_app</code> リポジトリを作って push します。</div>
+</div>
+
+<div class="section">
+<div class="st">つまずきポイント</div>
+<div class="err"><b>「port is already allocated」と出て起動しない</b><br>sample_app のコンテナが動いたままです。<code>cd ../sample_app</code> で移動して <code>docker compose down</code> を実行してから、toy_app に戻って起動し直してください。</div>
+<div class="err"><b>「no configuration file provided: not found」と出る</b><br><code>docker-compose.yml</code> がないフォルダでコマンドを打っています。<code>pwd</code> で今いる場所を確かめ、<code>cd</code> で <code>toy_app</code> に移動してください。</div>
+<div class="err"><b>画面に「ActiveRecord::PendingMigrationError」「Migrations are pending」と出る</b><br>マイグレーション（指示書）を作ったのに、まだ実行していません。<code>docker compose exec web bin/rails db:migrate</code> を実行してから再読み込みしてください。画面上の「Run pending migrations」ボタンを押しても同じことができます。</div>
+<div class="err"><b>「ActiveRecord::InvalidForeignKey」と出てユーザーを削除できない</b><br>そのユーザーに投稿が残っています。ステップ9の <code>dependent: :destroy</code> を <code>user.rb</code> に書いたか確認してください。</div>
+<div class="err"><b>「User must exist」と出て投稿を保存できない</b><br>User 欄に、存在しないユーザーの番号が入っています。<code>/users</code> で実在するユーザーの番号（詳細ページの URL の末尾の数字）を確かめてください。</div>
+<div class="err"><b>コンソールから抜けられない</b><br><code>exit</code> と打って Enter を押します。入力の途中でおかしくなったときは、<code>Ctrl + C</code> で入力を取り消してから <code>exit</code> を打ちます。</div>
+</div>
+
+<div class="section">
+<div class="st">まとめの練習</div>
+<div class="pr"><div class="pr-h">ミニ練習 5（仕様 → 実装の一周）</div>
+<p>User の「名前とメールアドレスは空にできない」というルールを実装しましょう。① <code>docs/specs/user.yml</code> の <code>name</code> と <code>email</code> に <code>validations: presence: true</code> を書き足す。② <code>app/models/user.rb</code> に <code>validates :name, presence: true</code> と <code>validates :email, presence: true</code> を書く。③ ブラウザで空のままユーザーを作ろうとして、エラーが2つ表示されることを確かめる。</p></div>
+<div class="pr"><div class="pr-h">ミニ練習 6（ビューを書き換える）</div>
+<p>ユーザーの詳細ページに、そのユーザーの投稿一覧を表示しましょう。<code>app/views/users/show.html.erb</code> の <code>&lt;%= render @user %&gt;</code> の下に、次を書き足します。</p>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/show.html.erb</span></div><pre>&lt;h2&gt;投稿一覧&lt;/h2&gt;
+&lt;ul&gt;
+  <span class="kw">&lt;% @user.microposts.each do |micropost| %&gt;</span>   <span class="cm">&lt;%# has_many のおかげで使える %&gt;</span>
+    &lt;li&gt;<span class="kw">&lt;%= micropost.content %&gt;</span>&lt;/li&gt;
+  <span class="kw">&lt;% end %&gt;</span>
+&lt;/ul&gt;</pre></div>
+<p>完成イメージの画面になれば成功です。ステップ6で読んだ <code>index.html.erb</code> と同じ形（<code>each</code> で1つずつ取り出す）になっていることに注目してください。</p></div>
+</div>
+
+<div class="section">
+<div class="st">完了チェックリスト</div>
+<ul class="ck">
+<li><code>pwd</code> <code>ls</code> <code>cd</code> で、sample_app と toy_app のフォルダを行き来できた</li>
+<li><code>docs/specs/user.yml</code> と <code>micropost.yml</code> を書き、そこから scaffold のコマンドを組み立てた</li>
+<li>ブラウザでユーザーと投稿の作成・表示・編集・削除ができた</li>
+<li><code>/users</code> を開いたときの処理の流れ（ルーティング → コントローラ → モデル → ビュー）を説明できる</li>
+<li>index / show / create / update / destroy と HTTP メソッドの対応を言える</li>
+<li>141文字以上の投稿がバリデーションで止められることを確認した</li>
+<li><code>has_many</code> と <code>belongs_to</code> の違いを説明できる</li>
+<li>Rails コンソールでデータを作り、<code>user.microposts</code> で取り出せた</li>
+<li>toy_app を <code>docker compose down</code> で止め、sample_app に戻った</li>
+</ul>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(1)">← 第1章へ</button><button class="nb" onclick="go(3)">第3章へ →</button></div>
 </div>
 
