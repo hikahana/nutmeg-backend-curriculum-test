@@ -205,7 +205,9 @@ OpenAPI について：
 - ただし「魔法の箱」にせず、ログインの仕組みを図解して理解させる
 - Devise 導入
   - 6章で作った users テーブルに Devise を後付けする。生成されるマイグレーションの `email` 列が既存と重複するので、その行を消す手順をハマりどころとして書く
-  - Turbo と組み合わせたときのエラー表示（Devise の initializer の `error_status` / `redirect_status`）をハマりどころとして書く
+  - Devise 5 では initializer に `error_status = :unprocessable_content` / `redirect_status = :see_other` が最初から入っており、Turbo のハマりどころは解消済み
+  - email の必須・形式・重複・小文字化は `:validatable` に任せ、6章のモデルの email バリデーションは長さだけ残す。形式は `config.email_regexp` に6章の正規表現を設定する（6章のテストがそのまま通ることを検算として見せる）
+  - `:recoverable` はメール送信が必要になるので外す
 - 登録画面に name 欄を追加する
   - Devise のビューを生成して編集する
   - `configure_permitted_parameters` で name を許可する。ここで Strong Parameters を説明する（「受け取ってよい項目だけを通す名簿」）

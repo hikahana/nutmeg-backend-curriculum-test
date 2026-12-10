@@ -2619,8 +2619,687 @@ git push</pre></div>
 </div>
 
 <div class="chapter" id="ch-7">
-<div class="ch-head"><div class="tag">Phase 2 — ユーザー機能</div><div class="num">第 7 章</div><h2>認証（Devise）と E2E テスト</h2></div>
-<div class="todo"><b>この章は執筆中です。</b>認証とは／セッションとは／Cookie とは／Devise とは／ハッシュ化とは。パスワードを平文で保存しない理由とハッシュ化の原理を、Devise を入れる前に説明。なぜ手実装ではなく Devise か。ログインの仕組みを図解。Devise 導入（既存の users テーブルへの後付け）、登録画面に name 欄を追加（Strong Parameters）、flash の表示、ヘッダーの状態切り替え、ログイン必須ページ。セクションとして Remember me とセッション固定化攻撃。最後に Capybara で登録・ログインの E2E テストを書く（Capybara の説明はここに置く）。</div>
+<div class="ch-head">
+  <div class="tag">Phase 2 — ユーザー機能</div>
+  <div class="num">第 7 章</div>
+  <h2>認証（Devise）と E2E テスト</h2>
+  <p class="ch-sum">いよいよ、新規登録・ログイン・ログアウトを作ります。ログインの仕組みを一から自作するのは大変で、セキュリティの落とし穴も多いため、実務では <b>Devise（デバイス）</b> という定番の gem を使います。ただし、Devise を「中身の分からない魔法の箱」にはしません。<b>パスワードの安全な保存方法（ハッシュ化）</b>や<b>セッションと Cookie</b> の仕組みを先に理解してから導入し、導入後は中身を自分の目で確かめます。最後に、Capybara でブラウザ操作を自動化したテストを書きます。</p>
+</div>
+
+<div class="goalbox">
+  <div class="gh">この章が終わると、できるようになること</div>
+  <ul>
+    <li>パスワードを平文で保存してはいけない理由と、ハッシュ化の仕組みを説明できる</li>
+    <li>セッションと Cookie で「ログインしている状態」が保たれる仕組みを説明できる</li>
+    <li>既存の User モデルに Devise を後付けし、新規登録・ログイン・ログアウトを動かせる</li>
+    <li>Strong Parameters で、受け取ってよい項目（名前など）を追加できる</li>
+    <li>ログイン状態によってヘッダーの表示を切り替え、ログイン必須のページを作れる</li>
+    <li>Remember me とセッション固定化攻撃について、何が起きているか説明できる</li>
+    <li>Capybara で「登録 → ログイン → ログアウト」の E2E テストを書ける</li>
+  </ul>
+</div>
+
+<div class="pre">
+<div class="pre-h">この章の前に知っておきたいこと</div>
+<div class="pi">
+  <div class="t">認証とは</div>
+  <div class="d">「<b>あなたは誰か</b>」を確かめることです。ログイン画面でメールアドレスとパスワードを入れるのは、「私は太郎です」と名乗り、パスワードでそれを証明する行為です。似た言葉の「認可（あなたは何をしてよいか）」は第8章で扱います。</div>
+</div>
+<div class="pi">
+  <div class="t">セッションとは</div>
+  <div class="d">Web の通信（HTTP）は、1回ごとに話が途切れる仕組みです。サーバーは、さっきログインした人と、今リクエストを送ってきた人が同じかどうかを、そのままでは覚えていられません。そこで、ログインに成功したら「この番号の人は太郎」という記録をサーバー側に作り、番号をブラウザに渡します。この「一時的なやりとりの記録」がセッションです。</div>
+  <span class="a">たとえるなら：クロークの番号札。コートを預けると番号札をもらえる。次に窓口へ行くときは、札を見せれば「さっきの人だ」と分かってもらえる</span>
+</div>
+<div class="pi">
+  <div class="t">Cookie（クッキー）とは</div>
+  <div class="d">サーバーがブラウザに「これを持っておいて、次から毎回見せて」と渡す小さなデータです。ブラウザは、同じサイトにリクエストを送るたびに自動で Cookie を添えます。セッションの番号札は、この Cookie に入れて運ばれます。</div>
+  <span class="a">たとえるなら：番号札を入れておく財布。ブラウザは、そのサイトに行くたびに財布から札を出して見せる</span>
+</div>
+<div class="pi">
+  <div class="t">ハッシュ化とは</div>
+  <div class="d">データを、元に戻せない別の文字列に変換することです。同じ入力からは必ず同じ結果が出ますが、結果から入力を逆算することはできません。パスワードはハッシュ化してから保存し、ログインのときは「入力されたパスワードをハッシュ化した結果」と「保存してある結果」を比べます。</div>
+  <span class="a">たとえるなら：ミキサーにかけたスムージー。同じ果物を入れれば同じ味になるが、スムージーから元の果物の形には戻せない</span>
+</div>
+<div class="pi">
+  <div class="t">Devise（デバイス）とは</div>
+  <div class="d">Rails でログイン機能を作るための gem です。新規登録・ログイン・ログアウト・ログイン状態の保持などを、設定とコマンドだけで用意できます。Rails の現場で最も広く使われている認証の gem です。</div>
+</div>
+<div class="pi">
+  <div class="t">Strong Parameters（ストロングパラメーター）とは</div>
+  <div class="d">フォームから送られてきた項目のうち、<b>受け取ってよいものだけを通す</b>仕組みです。悪意のある人は、フォームにない項目（たとえば「管理者フラグ」）を勝手に付け足して送ることができます。許可した項目以外は捨てることで、こうした不正を防ぎます。</div>
+  <span class="a">たとえるなら：イベント会場の受付の名簿。名簿に載っている人だけを通し、載っていない人は入れない</span>
+</div>
+<div class="pi">
+  <div class="t">flash（フラッシュ）とは</div>
+  <div class="d">「ログインしました」のように、<b>次の画面に一度だけ表示するメッセージ</b>の仕組みです。表示されたら自動で消えるので、再読み込みすると出なくなります。</div>
+</div>
+<div class="pi">
+  <div class="t">Capybara（カピバラ）とは</div>
+  <div class="d">ブラウザでの操作（リンクをクリックする、フォームに入力する、ボタンを押す）をプログラムで再現し、テストするための道具です。人が画面を操作する流れを最初から最後まで確かめるテストを <b>E2E テスト</b>（End to End＝端から端まで）と呼びます。</div>
+  <span class="a">たとえるなら：テスト用のロボットの利用者。決められた手順どおりに画面を操作して、期待どおりの表示になるかを確かめてくれる</span>
+</div>
+</div>
+
+<div class="section">
+<div class="st">なぜログイン機能を自作せず Devise を使うのか</div>
+<p class="x">ログイン機能は自分で作ることもできます（下敷きにしている Rails チュートリアルでは、2章分かけて自作しています）。それでもこのカリキュラムで Devise を使うのは、次の理由からです。</p>
+<table class="tbl">
+<thead><tr><th>理由</th><th>説明</th></tr></thead>
+<tbody>
+<tr><td>実務では自作しない</td><td>ログインは攻撃の標的になりやすく、小さなミスが情報漏えいにつながります。多くの人が使い、問題が見つかればすぐ直される gem を使うのが一般的です</td></tr>
+<tr><td>学習の負担</td><td>自作すると、暗号化やトークンの管理など、Rails の基本とは別の話が大量に出てきます</td></tr>
+<tr><td>対策が最初から入っている</td><td>この章の後半で扱うセッション固定化攻撃などへの対策が、Devise には組み込まれています</td></tr>
+</tbody>
+</table>
+<p class="x">ただし、Devise の中で何が起きているかを知らずに使うと、トラブルのときに手が出せません。そこでこの章では、<b>仕組みを先に理解 → Devise を導入 → 中身を自分の目で確かめる</b>、という順で進めます。</p>
+
+<div class="h3">ログインの仕組み（Devise が裏でやっていること）</div>
+<div class="flow">
+  <div class="fnode">① ログイン画面で送信<br><span>メールアドレス ＋ パスワード</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">② ユーザーを探す<br><span>User.find_by(email: …)</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">③ パスワードを照合<br><span>入力をハッシュ化して、保存値と比べる</span></div>
+  <div class="farr">→</div>
+  <div class="fnode db">④ セッションに記録<br><span>「この番号札の人はユーザー1番」</span></div>
+  <div class="farr">→</div>
+  <div class="fnode v">⑤ 番号札を Cookie で渡す<br><span>ブラウザが保管する</span></div>
+</div>
+<div class="flow">
+  <div class="fnode">⑥ 次のページを開く<br><span>ブラウザが Cookie を自動で添える</span></div>
+  <div class="farr">→</div>
+  <div class="fnode db">⑦ 番号札からユーザーを特定<br><span>セッションを見る</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">⑧ current_user<br><span>「今ログインしている人」として使える</span></div>
+</div>
+<p class="x">ログアウトは、④のセッションの記録を消すことです。番号札を持っていても、窓口の記録がなければ「誰でもない人」に戻ります。</p>
+</div>
+
+<div class="section">
+<div class="st">完成イメージ</div>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000/users/sign_up</div></div>
+  <div class="mock-body" style="padding:0;background:#f8fafc">
+    <div style="background:#1e293b;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;flex-wrap:wrap;gap:8px">
+      <b style="font-size:15px">Sample App</b>
+      <span style="font-size:12px;display:flex;gap:14px;align-items:center">Home<span>Help</span><span>About</span><span style="background:#0284c7;border-radius:4px;padding:2px 8px">ログイン</span></span>
+    </div>
+    <div style="padding:20px 16px">
+      <div style="font-size:20px;font-weight:700;margin-bottom:12px">新規登録</div>
+      <div style="font-size:12px;font-weight:700">名前</div><div style="border:1px solid #cbd5e1;border-radius:4px;height:26px;margin:4px 0 10px;background:#fff"></div>
+      <div style="font-size:12px;font-weight:700">メールアドレス</div><div style="border:1px solid #cbd5e1;border-radius:4px;height:26px;margin:4px 0 10px;background:#fff"></div>
+      <div style="font-size:12px;font-weight:700">パスワード（6文字以上）</div><div style="border:1px solid #cbd5e1;border-radius:4px;height:26px;margin:4px 0 10px;background:#fff"></div>
+      <div style="font-size:12px;font-weight:700">パスワード（確認）</div><div style="border:1px solid #cbd5e1;border-radius:4px;height:26px;margin:4px 0 14px;background:#fff"></div>
+      <span style="display:inline-block;background:#0284c7;color:#fff;border-radius:4px;padding:5px 14px;font-size:12px">登録する</span>
+    </div>
+  </div>
+</div>
+<div class="mock-cap">▲ 新規登録画面（Devise の画面に「名前」欄を追加したもの）</div>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000</div></div>
+  <div class="mock-body" style="padding:0;background:#f8fafc">
+    <div style="background:#1e293b;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;flex-wrap:wrap;gap:8px">
+      <b style="font-size:15px">Sample App</b>
+      <span style="font-size:12px;display:flex;gap:14px;align-items:center">Home<span>Help</span><span>About</span><span>マイページ</span><span style="background:#475569;border-radius:4px;padding:2px 8px">ログアウト</span></span>
+    </div>
+    <div style="padding:16px">
+      <div style="background:#dcfce7;color:#166534;border-radius:4px;padding:6px 12px;font-size:12px;margin-bottom:14px">Welcome! You have signed up successfully.</div>
+      <div style="text-align:center;font-size:20px;font-weight:700">Sample App へようこそ</div>
+    </div>
+  </div>
+</div>
+<div class="mock-cap">▲ 登録直後：ログイン状態になり、ヘッダーが「マイページ」「ログアウト」に切り替わる</div>
+</div>
+
+<div class="section">
+<div class="st">実装ステップ</div>
+<div class="steps">
+
+<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="stitle">ブランチを作る</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch -c authentication</pre></div>
+</div></div>
+
+<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="stitle">Devise を入れる前に：パスワードはどう保存すべきか</div>
+<div class="sd">パスワードをそのまま（<b>平文</b>で）データベースに保存すると、何が困るでしょうか。</div>
+<div class="err"><b>平文で保存した場合に起きること</b><br>データベースの中身が漏れた瞬間に、全員のパスワードがそのまま読まれます。多くの人は同じパスワードを他のサイトでも使い回しているので、被害はこのアプリだけで済みません。また、データベースを見られる開発者や管理者も、全員のパスワードを知ることができてしまいます。</div>
+<div class="sd">そこで、パスワードは<b>ハッシュ化してから</b>保存します。</div>
+<table class="tbl">
+<thead><tr><th>場面</th><th>やること</th></tr></thead>
+<tbody>
+<tr><td>新規登録のとき</td><td>入力されたパスワードをハッシュ化し、<b>ハッシュ値だけ</b>を保存する（パスワードそのものは捨てる）</td></tr>
+<tr><td>ログインのとき</td><td>入力されたパスワードを同じ方法でハッシュ化し、保存してあるハッシュ値と一致するかを比べる</td></tr>
+<tr><td>漏れたとき</td><td>漏れるのはハッシュ値だけ。ハッシュ値から元のパスワードは計算できない</td></tr>
+</tbody>
+</table>
+<div class="sd">ただし、単純なハッシュ化には弱点があります。よく使われるパスワード（<code>password</code> や <code>123456</code>）のハッシュ値を事前に大量に計算しておけば、照らし合わせて見破れてしまうのです。これを防ぐ工夫が2つあります。</div>
+<table class="tbl">
+<thead><tr><th>工夫</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><b>ソルト</b>（salt＝塩）</td><td>ハッシュ化する前に、ユーザーごとに違うランダムな文字列を混ぜる。同じパスワードでも、ユーザーごとに違うハッシュ値になるので、事前計算の表が使えなくなる</td></tr>
+<tr><td><b>わざと遅くする</b></td><td>1回のハッシュ化にわざと時間をかける（0.1秒程度）。ログイン1回なら気にならないが、総当たりで何億回も試す攻撃者には大きな負担になる</td></tr>
+</tbody>
+</table>
+<div class="sd">この2つを備えたハッシュ化の方式が <b>bcrypt（ビークリプト）</b>で、Devise はこれを使っています。ステップ6で、実際に保存された値を確かめます。</div>
+</div></div>
+
+<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="stitle">仕様を更新する</div>
+<div class="sd">User にパスワードが加わります。<code>docs/specs/user.yml</code> の <code>attributes</code> の最後に追記し、メールアドレスのルールを誰が受け持つかも書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml（attributes に追記）</span></div><pre>  <span class="fn">password:</span>
+    type: 仮想（データベースには保存しない）
+    description: ログイン用のパスワード。入力されたらハッシュ化して encrypted_password に入れる
+    validations:
+      presence: true
+      length:
+        minimum: 6
+      confirmation: true        <span class="cm"># 確認用の入力と一致すること</span>
+  <span class="fn">encrypted_password:</span>
+    type: string
+    description: パスワードを bcrypt でハッシュ化した値
+
+<span class="cm"># 認証まわりのルールは Devise が受け持つ</span>
+<span class="fn">authentication:</span>
+  gem: devise
+  modules: [database_authenticatable, registerable, rememberable, validatable]
+  email: 必須・形式・重複・小文字化は Devise（validatable）が行う。形式は第6章のパターンを使う</pre></div>
+<div class="sd"><b>仮想の項目：</b><code>password</code> はフォームから受け取りますが、データベースには列を作りません。保存するのはハッシュ値の <code>encrypted_password</code> だけです。仕様にも、そのことを書いておきます。</div>
+</div></div>
+
+<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="stitle">Devise を入れる</div>
+<div class="sd">gem を追加するので、<b>サーバーを <code>Ctrl + C</code> で止めてから</b>作業します。<code>Gemfile</code> の末尾に追加します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">Gemfile（末尾に追加）</span></div><pre>gem <span class="str">"devise"</span>   <span class="cm"># ログイン機能</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bundle install
+docker compose run --rm web bin/rails generate devise:install</pre></div>
+<div class="sd">2つ目のコマンドで、設定ファイル <code>config/initializers/devise.rb</code> が作られ、「やっておくこと」の案内が表示されます。1番目の案内（メールの送り先の設定）だけここで行います。<code>config/environments/development.rb</code> の最後の <code>end</code> の手前に1行足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/environments/development.rb（end の手前に追加）</span></div><pre>  <span class="cm"># Devise がメールに載せるリンクの、ホスト名とポート番号</span>
+  config.action_mailer.default_url_options = { host: <span class="str">"localhost"</span>, port: <span class="nm">3000</span> }
+<span class="kw">end</span></pre></div>
+<div class="sd">残りの案内（トップページの設定、flash の表示）は、トップページは第3章で設定済み、flash はステップ9で行います。</div>
+</div></div>
+
+<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="stitle">既存の users テーブルに Devise を後付けする</div>
+<div class="sd">User モデルに Devise の機能を足すコマンドを実行します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bin/rails generate devise User</pre></div>
+<div class="sd">3つのことが起きます。① <code>db/migrate/</code> に <code>…_add_devise_to_users.rb</code> が作られる。② <code>user.rb</code> に <code>devise …</code> の行が足される。③ <code>config/routes.rb</code> に <code>devise_for :users</code> が足される。</div>
+<div class="warn"><b>ここが最大のハマりどころです。すぐに <code>db:migrate</code> しないでください。</b>生成されたマイグレーションは「users テーブルがまだ email を持っていない」前提で作られています。第6章で email の列とユニークインデックスはもう作ってあるので、このまま実行すると次のエラーで止まります。<br><code>PG::DuplicateColumn: ERROR: column "email" of relation "users" already exists</code></div>
+<div class="sd">マイグレーションを開き、<b>email に関する2行を消します</b>。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">db/migrate/20XXXXXXXXXXXX_add_devise_to_users.rb（抜粋）</span></div><pre>    change_table <span class="str">:users</span> <span class="kw">do</span> |t|
+      <span class="cm">## Database authenticatable</span>
+      <span class="cm"># t.string :email, null: false, default: ""   ← この行を消す（第6章で作成済み）</span>
+      t.string <span class="str">:encrypted_password</span>, null: <span class="kw">false</span>, default: <span class="str">""</span>   <span class="cm"># パスワードのハッシュ値</span>
+
+      <span class="cm">## Recoverable（パスワード再設定用。今回は使わないが、列は残しておいてよい）</span>
+      t.string   <span class="str">:reset_password_token</span>
+      t.datetime <span class="str">:reset_password_sent_at</span>
+
+      <span class="cm">## Rememberable（ログイン状態の保持）</span>
+      t.datetime <span class="str">:remember_created_at</span>
+      <span class="cm"># （以下、コメントアウトされた行が続く）</span>
+    <span class="kw">end</span>
+
+    <span class="cm"># add_index :users, :email, unique: true   ← この行も消す（第6章で作成済み）</span>
+    add_index <span class="str">:users</span>, <span class="str">:reset_password_token</span>, unique: <span class="kw">true</span></pre></div>
+<div class="sd">消したら実行します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bin/rails db:migrate
+<span class="cm"># → -- change_table(:users)</span>
+<span class="cm"># → -- add_index(:users, :reset_password_token, {:unique=&gt;true})</span></pre></div>
+<div class="note"><b>もし先に実行してエラーになってしまったら：</b>エラーで止まったマイグレーションは「未実行」のままなので、上のとおり2行を消してから、もう一度 <code>db:migrate</code> すれば大丈夫です。</div>
+</div></div>
+
+<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="stitle">モデルを整理し、テストで検算する</div>
+<div class="sd">ここで、第6章のテストを実行してみます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bundle exec rspec spec/models</pre></div>
+<div class="sd"><code>9 examples, 4 failures</code> と、いくつか失敗します。Devise を入れたことでパスワードが必須になり、FactoryBot の型にパスワードがないからです。<b>テストが、仕組みの変化をすぐに教えてくれました。</b>型にパスワードを足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/factories/users.rb</span></div><pre><span class="cl">FactoryBot</span>.define <span class="kw">do</span>
+  factory <span class="str">:user</span> <span class="kw">do</span>
+    name { <span class="str">"太郎"</span> }
+    sequence(<span class="str">:email</span>) { |n| <span class="str">"user#{n}@example.com"</span> }
+    password { <span class="str">"password"</span> }   <span class="cm"># 追加</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">次に <code>user.rb</code> を見ると、Devise が足した行と、第6章で書いた email のルールが並んでいます。Devise の <code>:validatable</code> は、email の必須・形式・重複のチェックと小文字へのそろえを自分で行うので、このままだと同じエラーが2回ずつ表示されてしまいます（「Email has already been taken」が2つ並ぶ、など）。<b>email のルールは Devise に任せる</b>形に整理します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+  <span class="cm"># Devise の機能のうち、使うものを選ぶ</span>
+  devise <span class="str">:database_authenticatable</span>, <span class="str">:registerable</span>, <span class="str">:rememberable</span>, <span class="str">:validatable</span>
+
+  validates <span class="str">:name</span>, presence: <span class="kw">true</span>, length: { maximum: <span class="nm">50</span> }
+  <span class="cm"># email の必須・形式・重複・小文字化は Devise（validatable）が受け持つ</span>
+  validates <span class="str">:email</span>, length: { maximum: <span class="nm">255</span> }
+<span class="kw">end</span></pre></div>
+<table class="tbl">
+<thead><tr><th>モジュール</th><th>できるようになること</th></tr></thead>
+<tbody>
+<tr><td><code>:database_authenticatable</code></td><td>パスワードをハッシュ化して保存し、ログイン時に照合する</td></tr>
+<tr><td><code>:registerable</code></td><td>新規登録（とアカウントの編集・削除）</td></tr>
+<tr><td><code>:rememberable</code></td><td>ログイン状態の保持（Remember me。ステップ12）</td></tr>
+<tr><td><code>:validatable</code></td><td>email とパスワードのバリデーション</td></tr>
+</tbody>
+</table>
+<div class="sd">最初に生成された行にあった <code>:recoverable</code>（パスワードを忘れたときの再設定）は、メール送信の準備が必要になるので今回は外しました。</div>
+<div class="sd">もう1つ、Devise が標準で使うメールアドレスの形式チェックは「@ があればよい」程度のゆるいものです。第6章の仕様（<code>user@example,com</code> などは無効）を守るため、設定ファイルのパターンを第6章のものに差し替えます。<code>config/initializers/devise.rb</code> で <code>config.email_regexp</code> を探して書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/initializers/devise.rb（email_regexp の行）</span></div><pre>  <span class="cm"># 変更前：config.email_regexp = /\A[^@\s]+@[^@\s]+\z/</span>
+  config.email_regexp = <span class="str">/\A[\w+\-.]+@[a-z\d\-]+(\.[a-z\d\-]+)*\.[a-z]+\z/i</span></pre></div>
+<div class="sd">設定ファイルを変えたので、ここで改めてテストを実行します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bundle exec rspec
+<span class="cm"># → 13 examples, 0 failures</span></pre></div>
+<div class="sdd"><b>テストが「検算」として働いた例：</b>email のルールの実装を、自分のコードから Devise に置き換えました。それでも第6章で書いたテスト（形式・重複・小文字化）はすべて通っています。つまり、<b>中身を入れ替えても、仕様どおりに動いていることが保証された</b>ということです。仕様とテストがあれば、実装を安心して取り替えられます。</div>
+<div class="sd">最後に、パスワードが本当にハッシュ化されているかを、コンソールで自分の目で確かめます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bin/rails console --sandbox</pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console --sandbox）</span></div><pre>taro   = <span class="cl">User</span>.create!(name: <span class="str">"太郎"</span>, email: <span class="str">"taro@example.com"</span>, password: <span class="str">"password"</span>)
+hanako = <span class="cl">User</span>.create!(name: <span class="str">"花子"</span>, email: <span class="str">"hanako@example.com"</span>, password: <span class="str">"password"</span>)
+
+taro.encrypted_password      <span class="cm"># =&gt; "$2a$12$OZfzm2SqK5b49dJMTqcrKeIFxxactXsT28aqYAoGYl8OaZ/la9s6m"</span>
+hanako.encrypted_password    <span class="cm"># =&gt; "$2a$12$09uDn99NPIsH/I/PwZL4uOHrSkQ8Ufp4xizVENg4IwrzFhGLcnjsu"</span>
+
+taro.valid_password?(<span class="str">"password"</span>)   <span class="cm"># =&gt; true（ハッシュ化して比べると一致）</span>
+taro.valid_password?(<span class="str">"wrong"</span>)      <span class="cm"># =&gt; false</span></pre></div>
+<div class="sd">読み取れることを整理します（ハッシュ値は実行するたびに変わります）。</div>
+<table class="tbl">
+<thead><tr><th>見えたもの</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>$2a$</code></td><td>bcrypt でハッシュ化した、という印</td></tr>
+<tr><td><code>12$</code></td><td>わざと遅くする度合い（コスト）。2 の 12 乗回、計算を繰り返している</td></tr>
+<tr><td>続く22文字</td><td>ソルト（ユーザーごとのランダムな文字列）</td></tr>
+<tr><td>残りの文字</td><td>ハッシュ値そのもの</td></tr>
+<tr><td>太郎と花子で値が違う</td><td>同じ <code>"password"</code> でも、ソルトが違うのでハッシュ値が違う</td></tr>
+</tbody>
+</table>
+<div class="sd">データベースのどこにも <code>"password"</code> という文字は保存されていません。確かめたら <code>exit</code> で閉じます（sandbox なので作ったユーザーは消えます）。</div>
+</div></div>
+
+<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="stitle">Devise が用意した画面を見る</div>
+<div class="sd">サーバーを起動します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose up</pre></div>
+<div class="sd"><code>routes.rb</code> に足された <code>devise_for :users</code> の1行で、次の URL が使えるようになっています（<code>docker compose exec web bin/rails routes -g devise</code> で一覧を見られます）。</div>
+<table class="tbl">
+<thead><tr><th>URL</th><th>名前付きルート</th><th>役割</th></tr></thead>
+<tbody>
+<tr><td>GET <code>/users/sign_up</code></td><td><code>new_user_registration_path</code></td><td>新規登録画面</td></tr>
+<tr><td>POST <code>/users</code></td><td><code>user_registration_path</code></td><td>新規登録の送信先</td></tr>
+<tr><td>GET <code>/users/sign_in</code></td><td><code>new_user_session_path</code></td><td>ログイン画面</td></tr>
+<tr><td>POST <code>/users/sign_in</code></td><td><code>user_session_path</code></td><td>ログインの送信先</td></tr>
+<tr><td>DELETE <code>/users/sign_out</code></td><td><code>destroy_user_session_path</code></td><td>ログアウト</td></tr>
+</tbody>
+</table>
+<div class="sd"><code>http://localhost:3000/users/sign_up</code> を開くと、英語の簡素な登録画面が出ます。この時点で登録もできますが、名前を入れる欄がないので、登録しようとすると「Name can't be blank」で止まります。次のステップで直します。</div>
+</div></div>
+
+<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="stitle">登録画面に名前の欄を足す（Strong Parameters）</div>
+<div class="sd">Devise の画面は gem の中にあるので、そのままでは書き換えられません。自分のアプリにコピーしてから編集します。今回は新規登録（registrations）とログイン（sessions）の画面だけをコピーします。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate devise:views -v registrations sessions</pre></div>
+<div class="sd"><code>app/views/devise/</code> にファイルがコピーされます。新規登録の画面に名前の欄を足し、ラベルを日本語にして、Tailwind で見た目を整えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/devise/registrations/new.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "新規登録" %&gt;</span>
+&lt;h1 class=<span class="str">"mb-6 text-2xl font-bold"</span>&gt;新規登録&lt;/h1&gt;
+
+<span class="kw">&lt;%= form_for(resource, as: resource_name, url: registration_path(resource_name)) do |f| %&gt;</span>
+  <span class="kw">&lt;%= render "devise/shared/error_messages", resource: resource %&gt;</span>   <span class="cm">&lt;%# 入力エラーの一覧 %&gt;</span>
+
+  <span class="cm">&lt;%# 追加：名前の欄 %&gt;</span>
+  &lt;div class=<span class="str">"mb-4"</span>&gt;
+    <span class="kw">&lt;%= f.label :name, "名前", class: "block text-sm font-bold" %&gt;</span>
+    <span class="kw">&lt;%= f.text_field :name, autofocus: true, class: "mt-1 w-full rounded border px-3 py-2" %&gt;</span>
+  &lt;/div&gt;
+
+  &lt;div class=<span class="str">"mb-4"</span>&gt;
+    <span class="kw">&lt;%= f.label :email, "メールアドレス", class: "block text-sm font-bold" %&gt;</span>
+    <span class="kw">&lt;%= f.email_field :email, autocomplete: "email", class: "mt-1 w-full rounded border px-3 py-2" %&gt;</span>
+  &lt;/div&gt;
+
+  &lt;div class=<span class="str">"mb-4"</span>&gt;
+    <span class="kw">&lt;%= f.label :password, "パスワード（#{@minimum_password_length}文字以上）", class: "block text-sm font-bold" %&gt;</span>
+    <span class="kw">&lt;%= f.password_field :password, autocomplete: "new-password", class: "mt-1 w-full rounded border px-3 py-2" %&gt;</span>
+  &lt;/div&gt;
+
+  &lt;div class=<span class="str">"mb-6"</span>&gt;
+    <span class="kw">&lt;%= f.label :password_confirmation, "パスワード（確認）", class: "block text-sm font-bold" %&gt;</span>
+    <span class="kw">&lt;%= f.password_field :password_confirmation, autocomplete: "new-password", class: "mt-1 w-full rounded border px-3 py-2" %&gt;</span>
+  &lt;/div&gt;
+
+  <span class="kw">&lt;%= f.submit "登録する", class: "rounded bg-sky-600 px-5 py-2 text-white hover:bg-sky-500" %&gt;</span>
+<span class="kw">&lt;% end %&gt;</span>
+
+&lt;div class=<span class="str">"mt-6 text-sm"</span>&gt;<span class="kw">&lt;%= render "devise/shared/links" %&gt;</span>&lt;/div&gt;</pre></div>
+<div class="sd"><code>form_for</code> はフォームを作るメソッドで、<code>f.text_field :name</code> は「name を入れる入力欄」になります。<code>resource</code> は Devise の画面で使う「今扱っているユーザー」のことです。</div>
+<div class="sd">保存して名前を入れて登録しても、まだ「Name can't be blank」と出ます。<b>フォームに欄を足しただけでは、名前はサーバーで捨てられている</b>からです。Devise が受け取るのは、標準ではメールアドレスとパスワードだけです。Strong Parameters の名簿に name を加えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/application_controller.rb</span></div><pre><span class="kw">class</span> <span class="cl">ApplicationController</span> &lt; <span class="cl">ActionController</span>::<span class="cl">Base</span>
+  <span class="cm"># （生成された2行はそのまま）</span>
+  allow_browser versions: <span class="str">:modern</span>
+  stale_when_importmap_changes
+
+  <span class="cm"># Devise の画面のときだけ、受け取ってよい項目を追加する</span>
+  before_action <span class="str">:configure_permitted_parameters</span>, <span class="kw">if</span>: <span class="str">:devise_controller?</span>
+
+  <span class="kw">private</span>
+
+  <span class="kw">def</span> <span class="fn">configure_permitted_parameters</span>
+    <span class="cm"># 新規登録（sign_up）のときに name も受け取る</span>
+    devise_parameter_sanitizer.permit(<span class="str">:sign_up</span>, keys: [ <span class="str">:name</span> ])
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<table class="tbl">
+<thead><tr><th>書き方</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>before_action :メソッド名</code></td><td>どのアクションの前にも、そのメソッドを実行する</td></tr>
+<tr><td><code>if: :devise_controller?</code></td><td>ただし Devise の画面のときだけ</td></tr>
+<tr><td><code>private</code></td><td>ここから下のメソッドは、URL から直接呼べない内部用</td></tr>
+<tr><td><code>devise_parameter_sanitizer.permit(:sign_up, keys: [:name])</code></td><td>新規登録の名簿に name を追加する</td></tr>
+</tbody>
+</table>
+<div class="hint"><b>確認：</b>名前・メールアドレス・パスワードを入れて登録すると、トップページに移動します。コンソールで <code>User.last.name</code> を確かめると、入れた名前が保存されています。</div>
+<div class="sd">ログイン画面（<code>app/views/devise/sessions/new.html.erb</code>）も同じ要領で、ラベルを「メールアドレス」「パスワード」、ボタンを「ログイン」にし、チェックボックスのラベルを「ログインしたままにする」にしておきましょう（このあとのテストで、これらの文字を使います）。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/devise/sessions/new.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "ログイン" %&gt;</span>
+&lt;h1 class=<span class="str">"mb-6 text-2xl font-bold"</span>&gt;ログイン&lt;/h1&gt;
+
+<span class="kw">&lt;%= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| %&gt;</span>
+  &lt;div class=<span class="str">"mb-4"</span>&gt;
+    <span class="kw">&lt;%= f.label :email, "メールアドレス", class: "block text-sm font-bold" %&gt;</span>
+    <span class="kw">&lt;%= f.email_field :email, autofocus: true, autocomplete: "email", class: "mt-1 w-full rounded border px-3 py-2" %&gt;</span>
+  &lt;/div&gt;
+
+  &lt;div class=<span class="str">"mb-4"</span>&gt;
+    <span class="kw">&lt;%= f.label :password, "パスワード", class: "block text-sm font-bold" %&gt;</span>
+    <span class="kw">&lt;%= f.password_field :password, autocomplete: "current-password", class: "mt-1 w-full rounded border px-3 py-2" %&gt;</span>
+  &lt;/div&gt;
+
+  &lt;div class=<span class="str">"mb-6"</span>&gt;
+    <span class="kw">&lt;%= f.check_box :remember_me %&gt;</span>
+    <span class="kw">&lt;%= f.label :remember_me, "ログインしたままにする" %&gt;</span>
+  &lt;/div&gt;
+
+  <span class="kw">&lt;%= f.submit "ログイン", class: "rounded bg-sky-600 px-5 py-2 text-white hover:bg-sky-500" %&gt;</span>
+<span class="kw">&lt;% end %&gt;</span>
+
+&lt;div class=<span class="str">"mt-6 text-sm"</span>&gt;<span class="kw">&lt;%= render "devise/shared/links" %&gt;</span>&lt;/div&gt;</pre></div>
+</div></div>
+
+<div class="step"><div class="snum">9</div><div class="sbody">
+<div class="stitle">flash メッセージを表示する</div>
+<div class="sd">登録やログインに成功すると、Devise は flash に「Welcome! You have signed up successfully.」などのメッセージを入れます。ただ、表示する場所をまだ作っていないので、画面には出ていません。パーシャルを作り、レイアウトに差し込みます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_flash.html.erb</span></div><pre><span class="cm">&lt;%# notice：成功の知らせ（緑） %&gt;</span>
+<span class="kw">&lt;% if notice %&gt;</span>
+  &lt;p class=<span class="str">"mb-6 rounded bg-green-100 px-4 py-2 text-green-800"</span>&gt;<span class="kw">&lt;%= notice %&gt;</span>&lt;/p&gt;
+<span class="kw">&lt;% end %&gt;</span>
+<span class="cm">&lt;%# alert：失敗や注意の知らせ（赤） %&gt;</span>
+<span class="kw">&lt;% if alert %&gt;</span>
+  &lt;p class=<span class="str">"mb-6 rounded bg-red-100 px-4 py-2 text-red-800"</span>&gt;<span class="kw">&lt;%= alert %&gt;</span>&lt;/p&gt;
+<span class="kw">&lt;% end %&gt;</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/application.html.erb（main の中）</span></div><pre>    &lt;main class=<span class="str">"mx-auto max-w-4xl px-4 py-10"</span>&gt;
+      <span class="kw">&lt;%= render "layouts/flash" %&gt;</span>   <span class="cm">&lt;%# 追加 %&gt;</span>
+      <span class="kw">&lt;%= yield %&gt;</span>
+    &lt;/main&gt;</pre></div>
+<div class="sd">メッセージがない画面では、<code>notice</code> も <code>alert</code> も <code>nil</code> になります。第4章で学んだとおり <code>nil</code> は偽なので、<code>if</code> の中身は表示されません。</div>
+<div class="note"><b>メッセージが英語なのは：</b>Devise のメッセージは標準では英語です。日本語にする方法（<code>devise-i18n</code> という gem を使う）もありますが、このカリキュラムでは英語のまま進めます。</div>
+</div></div>
+
+<div class="step"><div class="snum">10</div><div class="sbody">
+<div class="stitle">ヘッダーをログイン状態で切り替える</div>
+<div class="sd">Devise は、ビューやコントローラで使えるメソッドを用意してくれます。</div>
+<table class="tbl">
+<thead><tr><th>メソッド</th><th>返すもの</th></tr></thead>
+<tbody>
+<tr><td><code>user_signed_in?</code></td><td>ログインしていれば true、していなければ false</td></tr>
+<tr><td><code>current_user</code></td><td>今ログインしているユーザー（していなければ nil）</td></tr>
+</tbody>
+</table>
+<div class="sd">第5章で作ったヘッダーの「ログイン」の部分を、ログイン状態で切り替えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_header.html.erb（ul の中）</span></div><pre>      &lt;li&gt;<span class="kw">&lt;%= link_to "Home", root_path, class: "hover:underline" %&gt;</span>&lt;/li&gt;
+      &lt;li&gt;<span class="kw">&lt;%= link_to "Help", help_path, class: "hover:underline" %&gt;</span>&lt;/li&gt;
+      &lt;li&gt;<span class="kw">&lt;%= link_to "About", about_path, class: "hover:underline" %&gt;</span>&lt;/li&gt;
+      <span class="kw">&lt;% if user_signed_in? %&gt;</span>
+        <span class="cm">&lt;%# ログインしているとき %&gt;</span>
+        &lt;li&gt;<span class="kw">&lt;%= link_to "マイページ", user_path(current_user), class: "hover:underline" %&gt;</span>&lt;/li&gt;
+        &lt;li&gt;<span class="kw">&lt;%= button_to "ログアウト", destroy_user_session_path, method: :delete, class: "rounded bg-slate-600 px-3 py-1 hover:bg-slate-500" %&gt;</span>&lt;/li&gt;
+      <span class="kw">&lt;% else %&gt;</span>
+        <span class="cm">&lt;%# ログインしていないとき %&gt;</span>
+        &lt;li&gt;<span class="kw">&lt;%= link_to "ログイン", new_user_session_path, class: "rounded bg-sky-600 px-3 py-1 hover:bg-sky-500" %&gt;</span>&lt;/li&gt;
+      <span class="kw">&lt;% end %&gt;</span></pre></div>
+<div class="sd"><b>ログアウトだけ <code>button_to</code> なのはなぜ？：</b><code>link_to</code> で作るリンクは、押すと GET リクエストになります。GET は「見せて」という意味なので、ログアウトのように<b>状態を変える操作</b>には使わない決まりです（第2章の REST の話です）。<code>button_to … method: :delete</code> は、DELETE リクエストを送る小さなフォームとボタンを作ります。</div>
+<div class="sd">あわせて、トップページの「新規登録はこちら」の飛び先を、<code>"#"</code> から <code>new_user_registration_path</code> に変えておきます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/home.html.erb（link_to の行）</span></div><pre>  <span class="kw">&lt;%= link_to "新規登録はこちら", new_user_registration_path, class: "rounded-md bg-sky-600 px-5 py-2 text-white hover:bg-sky-500" %&gt;</span></pre></div>
+<div class="sd">「マイページ」の飛び先 <code>user_path(current_user)</code> はまだ存在しないので、このままではエラーになります。次のステップで作ります。</div>
+</div></div>
+
+<div class="step"><div class="snum">11</div><div class="sbody">
+<div class="stitle">ログインしないと見られないページを作る</div>
+<div class="sd">ユーザーの詳細ページ（マイページ）を作り、ログインしている人だけが見られるようにします。まずルートを足します。<code>devise_for :users</code> より<b>下</b>に書くのがポイントです。上に書くと、<code>/users/sign_in</code> の <code>sign_in</code> の部分がユーザーの番号（<code>:id</code>）だと解釈され、ログイン画面を開こうとするたびに「ログインしてください」とログイン画面へ送り返される、無限の繰り返しになります。ルートは上に書いたものから順に照らし合わされるからです。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/routes.rb</span></div><pre><span class="cl">Rails</span>.application.routes.draw <span class="kw">do</span>
+  devise_for <span class="str">:users</span>
+  root <span class="str">"static_pages#home"</span>
+  get <span class="str">"/about"</span>, to: <span class="str">"static_pages#about"</span>
+  get <span class="str">"/help"</span>,  to: <span class="str">"static_pages#help"</span>
+  resources <span class="str">:users</span>, only: [ <span class="str">:show</span> ]   <span class="cm"># 追加：/users/:id（詳細ページ）だけ作る</span>
+  <span class="cm"># （自動生成された他の行はそのまま）</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>only: [:show]</code> で、7つのアクションのうち show だけを使うと宣言しています。コントローラとビューを作ります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/users_controller.rb</span></div><pre><span class="kw">class</span> <span class="cl">UsersController</span> &lt; <span class="cl">ApplicationController</span>
+  <span class="cm"># ログインしていなければ、ログイン画面へ移動させる（Devise のメソッド）</span>
+  before_action <span class="str">:authenticate_user!</span>
+
+  <span class="kw">def</span> <span class="fn">show</span>
+    @user = <span class="cl">User</span>.find(params[<span class="str">:id</span>])   <span class="cm"># URL の :id の部分で探す</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/show.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, @user.name %&gt;</span>
+&lt;h1 class=<span class="str">"mb-4 text-2xl font-bold"</span>&gt;<span class="kw">&lt;%= @user.name %&gt;</span>&lt;/h1&gt;
+&lt;p class=<span class="str">"text-slate-600"</span>&gt;<span class="kw">&lt;%= @user.email %&gt;</span>&lt;/p&gt;</pre></div>
+<div class="sd"><code>params[:id]</code> は、URL の <code>/users/1</code> の <code>1</code> の部分です。<code>before_action :authenticate_user!</code> を書いたコントローラは、どのアクションでも、ログインしていなければ自動でログイン画面へ移動させられます。</div>
+<div class="hint"><b>確認：</b>① ログインした状態でヘッダーの「マイページ」を押すと、自分の名前とメールアドレスが表示される。② ログアウトしてから、ブラウザのアドレス欄に <code>localhost:3000/users/1</code> を直接入れると、ログイン画面に移動させられ「You need to sign in or sign up before continuing.」と表示される。</div>
+<div class="note"><b>他人のマイページも見られてしまう：</b>ログインしていれば、<code>/users/2</code> のように番号を変えて他人のページも見られます。「誰が何を見てよいか」を決めるのは<b>認可</b>の役目で、第8章で扱います。</div>
+</div></div>
+
+<div class="step"><div class="snum">12</div><div class="sbody">
+<div class="stitle">セクション：ログイン状態の保持（Remember me）</div>
+<div class="sd">ログイン画面の「ログインしたままにする」にチェックを入れてログインすると、<b>ブラウザを閉じてもログインしたまま</b>になります。何が起きているのかを、ブラウザの開発者ツールで覗いてみます。</div>
+<div class="sd">① ログアウトした状態で、チェックを入れてログインします。② 開発者ツールを開き（右クリック →「検証」）、Chrome なら「Application」タブ → 左側の「Cookies」→ <code>http://localhost:3000</code> を選びます。</div>
+<table class="tbl">
+<thead><tr><th>Cookie の名前</th><th>中身</th><th>有効期限</th></tr></thead>
+<tbody>
+<tr><td><code>_sample_app_session</code></td><td>セッション（番号札）。暗号化されていて読めない</td><td>Session（ブラウザを閉じると消える）</td></tr>
+<tr><td><code>remember_user_token</code></td><td>「この人を覚えておく」ための札。署名付きで、書き換えると無効になる</td><td>2週間後の日付</td></tr>
+</tbody>
+</table>
+<div class="sd">ブラウザを閉じると、有効期限が「Session」の <code>_sample_app_session</code> は消えます。次に開いたとき、Devise はセッションがないことに気づくと <code>remember_user_token</code> を見て、まだ有効ならその人として自動でログインさせ、新しいセッションを作ります。</div>
+<div class="flow">
+  <div class="fnode">ブラウザを開き直す<br><span>セッションの Cookie は消えている</span></div>
+  <div class="farr">→</div>
+  <div class="fnode db">remember_user_token がある<br><span>署名と期限を確かめる</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">その人としてログイン<br><span>新しいセッションを発行</span></div>
+</div>
+<div class="sd">ログアウトすると、Devise は <code>remember_user_token</code> も消し、データベース側の記録（<code>remember_created_at</code>）も消します。チェックを入れずにログインした場合は、この札自体が作られません。</div>
+<div class="note"><b>保持する期間を変えるには：</b><code>config/initializers/devise.rb</code> の <code>config.remember_for</code> で変えられます（標準は2週間）。</div>
+<div class="pr"><div class="pr-h">ミニ練習 1</div>
+<p>① チェックを<b>入れずに</b>ログインし、Cookie の一覧に <code>remember_user_token</code> がないことを確かめましょう。② チェックを入れてログインし直し、<code>remember_user_token</code> が現れることを確かめましょう。③ ログアウトして、<code>remember_user_token</code> が消えることを確かめましょう。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">13</div><div class="sbody">
+<div class="stitle">セクション：セッション固定化攻撃</div>
+<div class="sd"><b>セッション固定化攻撃</b>は、<b>攻撃者が用意した番号札（セッション ID）を、被害者にそのまま使わせて成りすます</b>攻撃です。</div>
+<div class="flow">
+  <div class="fnode v">① 攻撃者がサイトを開く<br><span>番号札「A123」をもらう</span></div>
+  <div class="farr">→</div>
+  <div class="fnode v">② 被害者に A123 を使わせる<br><span>細工したリンクなどで</span></div>
+  <div class="farr">→</div>
+  <div class="fnode">③ 被害者が A123 のままログイン<br><span>「A123 は太郎」と記録される</span></div>
+  <div class="farr">→</div>
+  <div class="fnode v">④ 攻撃者も A123 を持っている<br><span>太郎として操作できてしまう</span></div>
+</div>
+<div class="sd">クロークにたとえると、攻撃者が自分の番号札を被害者にこっそり渡し、被害者がその札で高価なコートを預けたあと、攻撃者が同じ番号の札（控え）で受け取ってしまう、という手口です。</div>
+<div class="sd"><b>対策はシンプルです。ログインに成功した瞬間に、番号札を新しいものに取り替える</b>（セッション ID を作り直す）ことです。そうすれば、攻撃者が持っている「A123」はログイン後には何の意味もなくなります。</div>
+<div class="sd">Devise はこの対策を最初から行っています。本当に番号札が変わっているか、実験で確かめましょう。フッターに、開発中だけ今のセッション ID を表示させます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_footer.html.erb（実験用。終わったら消す）</span></div><pre>&lt;footer class=<span class="str">"mx-auto mt-16 max-w-4xl border-t border-slate-200 px-4 py-6 text-sm text-slate-500"</span>&gt;
+  &lt;p&gt;Sample App — NUTMEG バックエンドカリキュラム&lt;/p&gt;
+  <span class="cm">&lt;%# 実験用：開発環境のときだけ、セッション ID を表示する %&gt;</span>
+  <span class="kw">&lt;% if Rails.env.development? %&gt;</span>
+    &lt;p class=<span class="str">"mt-2 font-mono text-xs"</span>&gt;session id: <span class="kw">&lt;%= session.id %&gt;</span>&lt;/p&gt;
+  <span class="kw">&lt;% end %&gt;</span>
+&lt;/footer&gt;</pre></div>
+<div class="sd">① ログアウトした状態でトップページを<b>2回</b>読み込みます（1回目はまだセッションができていないので空欄になります）。表示された session id を控えます。② ログインします。③ もう一度 session id を見ます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-edit">ブラウザ（フッターの表示）</span></div><pre>ログイン前：session id: 6836602addace10f4f65e986799b9005
+ログイン後：session id: 7207121aee42ca789e34ff21e273ac67   <span class="cm">← 別の番号に変わった</span></pre></div>
+<div class="sd">ログインした瞬間に、番号札が取り替えられていることが分かります。確かめたら、フッターの実験用の3行は消しておきましょう。</div>
+<div class="sdd"><b>仕組みを知っていることの意味：</b>Devise を使っていれば、この対策を自分で書く必要はありません。それでも仕組みを知っておくと、たとえば「ログイン処理を独自に書き換えたい」となったときに、番号札の取り替えを壊していないかを自分で確かめられます。</div>
+</div></div>
+
+<div class="step"><div class="snum">14</div><div class="sbody">
+<div class="stitle">Capybara で E2E テストを書く</div>
+<div class="sd">ここまでの「登録 → ログイン → ログアウト」を、毎回ブラウザで手で確かめるのは大変です。Capybara に代わりに操作してもらいます。サーバーを止めてから、<code>Gemfile</code> の末尾に追加します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">Gemfile（末尾に追加）</span></div><pre><span class="cm"># テストのときだけ使う gem</span>
+group <span class="str">:test</span> <span class="kw">do</span>
+  gem <span class="str">"capybara"</span>   <span class="cm"># ブラウザ操作を再現してテストする</span>
+<span class="kw">end</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bundle install
+docker compose up</pre></div>
+<div class="sd"><code>spec/system</code> フォルダを作り、<code>authentication_spec.rb</code> を新規作成します。<code>type: :system</code> は「画面を操作するテスト（システムスペック）」という意味です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/system/authentication_spec.rb</span></div><pre><span class="kw">require</span> <span class="str">"rails_helper"</span>
+
+<span class="cl">RSpec</span>.describe <span class="str">"ユーザー登録とログイン"</span>, type: <span class="str">:system</span> <span class="kw">do</span>
+  before <span class="kw">do</span>
+    <span class="cm"># 本物のブラウザを使わず、Ruby の中で画面を再現する（速い・Docker でも動く）</span>
+    driven_by(<span class="str">:rack_test</span>)
+  <span class="kw">end</span>
+
+  it <span class="str">"新規登録すると、ログインした状態になる"</span> <span class="kw">do</span>
+    visit root_path                                    <span class="cm"># トップページを開く</span>
+    click_link <span class="str">"新規登録はこちら"</span>                      <span class="cm"># リンクを押す</span>
+
+    fill_in <span class="str">"名前"</span>, with: <span class="str">"太郎"</span>                       <span class="cm"># ラベルが「名前」の欄に入力</span>
+    fill_in <span class="str">"メールアドレス"</span>, with: <span class="str">"taro@example.com"</span>
+    fill_in <span class="str">"パスワード（6文字以上）"</span>, with: <span class="str">"password"</span>
+    fill_in <span class="str">"パスワード（確認）"</span>, with: <span class="str">"password"</span>
+
+    expect {
+      click_button <span class="str">"登録する"</span>                          <span class="cm"># ボタンを押す</span>
+    }.to change(<span class="cl">User</span>, <span class="str">:count</span>).by(<span class="nm">1</span>)                   <span class="cm"># ユーザーが1人増えるはず</span>
+
+    expect(page).to have_content <span class="str">"Welcome! You have signed up successfully."</span>
+    expect(page).to have_button <span class="str">"ログアウト"</span>
+    expect(page).not_to have_link <span class="str">"ログイン"</span>
+  <span class="kw">end</span>
+
+  it <span class="str">"入力が足りないと登録できず、理由が表示される"</span> <span class="kw">do</span>
+    visit new_user_registration_path
+    fill_in <span class="str">"メールアドレス"</span>, with: <span class="str">"taro@example.com"</span>
+
+    expect {
+      click_button <span class="str">"登録する"</span>
+    }.not_to change(<span class="cl">User</span>, <span class="str">:count</span>)                     <span class="cm"># 増えないはず</span>
+
+    expect(page).to have_content <span class="str">"Name can't be blank"</span>
+    expect(page).to have_content <span class="str">"Password can't be blank"</span>
+  <span class="kw">end</span>
+
+  it <span class="str">"ログインとログアウトができる"</span> <span class="kw">do</span>
+    user = create(<span class="str">:user</span>, email: <span class="str">"hanako@example.com"</span>, password: <span class="str">"password"</span>)
+
+    visit new_user_session_path
+    fill_in <span class="str">"メールアドレス"</span>, with: <span class="str">"hanako@example.com"</span>
+    fill_in <span class="str">"パスワード"</span>, with: <span class="str">"password"</span>
+    click_button <span class="str">"ログイン"</span>
+
+    expect(page).to have_content <span class="str">"Signed in successfully."</span>
+    expect(page).to have_link <span class="str">"マイページ"</span>, href: user_path(user)
+
+    click_button <span class="str">"ログアウト"</span>
+    expect(page).to have_content <span class="str">"Signed out successfully."</span>
+    expect(page).to have_link <span class="str">"ログイン"</span>
+  <span class="kw">end</span>
+
+  it <span class="str">"パスワードが違うとログインできない"</span> <span class="kw">do</span>
+    create(<span class="str">:user</span>, email: <span class="str">"hanako@example.com"</span>, password: <span class="str">"password"</span>)
+
+    visit new_user_session_path
+    fill_in <span class="str">"メールアドレス"</span>, with: <span class="str">"hanako@example.com"</span>
+    fill_in <span class="str">"パスワード"</span>, with: <span class="str">"wrong-password"</span>
+    click_button <span class="str">"ログイン"</span>
+
+    expect(page).to have_content <span class="str">"Invalid email or password."</span>
+    expect(page).to have_link <span class="str">"ログイン"</span>
+  <span class="kw">end</span>
+
+  it <span class="str">"ログインしていないとマイページは見られない"</span> <span class="kw">do</span>
+    user = create(<span class="str">:user</span>)
+    visit user_path(user)
+
+    expect(page).to have_current_path new_user_session_path   <span class="cm"># ログイン画面に移動させられたはず</span>
+    expect(page).to have_content <span class="str">"You need to sign in or sign up before continuing."</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<table class="tbl">
+<thead><tr><th>Capybara の命令</th><th>人の操作でいうと</th></tr></thead>
+<tbody>
+<tr><td><code>visit パス</code></td><td>アドレス欄に URL を入れて開く</td></tr>
+<tr><td><code>click_link "文字"</code></td><td>その文字のリンクをクリックする</td></tr>
+<tr><td><code>fill_in "ラベル", with: "値"</code></td><td>そのラベルの入力欄に値を入れる</td></tr>
+<tr><td><code>click_button "文字"</code></td><td>その文字のボタンを押す</td></tr>
+<tr><td><code>expect(page).to have_content "文字"</code></td><td>画面にその文字が表示されているか目で確かめる</td></tr>
+</tbody>
+</table>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec
+<span class="cm"># → 18 examples, 0 failures</span></pre></div>
+<div class="sd"><code>fill_in</code> や <code>click_button</code> には、画面に表示されている文字（ラベルやボタンの文字）を使います。<b>人が画面を見て操作するのと同じ手がかりで操作する</b>ので、テストを読めば利用者の操作手順がそのまま分かります。</div>
+<div class="pr"><div class="pr-h">ミニ練習 2（テストが見張っていることを確かめる）</div>
+<p><code>application_controller.rb</code> の <code>devise_parameter_sanitizer.permit(…)</code> の行の先頭に <code>#</code> を付けて、テストを実行しましょう。「新規登録すると、ログインした状態になる」が失敗するはずです。失敗の表示から「Name can't be blank」が出ていることを読み取ったら、元に戻します。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">15</div><div class="sbody">
+<div class="stitle">取り込んで push する</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+git commit -m <span class="str">"Devise で新規登録・ログイン・ログアウトを追加"</span>
+git switch main
+git merge authentication
+git push</pre></div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
+<div class="st">つまずきポイント</div>
+<div class="err"><b>「PG::DuplicateColumn: column "email" of relation "users" already exists」</b><br>Devise のマイグレーションの email の2行を消し忘れています。ステップ5のとおり2行を消してから、もう一度 <code>db:migrate</code> してください。</div>
+<div class="err"><b>名前を入れて登録したのに「Name can't be blank」と出る</b><br>Strong Parameters に name を加えていません。ステップ8の <code>configure_permitted_parameters</code> を確認してください。</div>
+<div class="err"><b>「Email has already been taken」などのエラーが2回ずつ表示される</b><br>第6章で書いた email のバリデーションと、Devise の <code>:validatable</code> が両方動いています。ステップ6のとおり、email のルールは長さだけを残してください。</div>
+<div class="err"><b>テストが「Password can't be blank」で大量に失敗する</b><br>FactoryBot の型に <code>password</code> がありません。ステップ6のとおり追加してください。</div>
+<div class="err"><b>ログアウトを押すと「No route matches [GET] "/users/sign_out"」と出る</b><br>ログアウトを <code>link_to</code> で作っています。<code>button_to … method: :delete</code> に変えてください（ステップ10）。</div>
+<div class="err"><b>ログイン画面を開くと「リダイレクトが繰り返し行われました」（ERR_TOO_MANY_REDIRECTS）と出る</b><br><code>config/routes.rb</code> で <code>resources :users</code> を <code>devise_for :users</code> より上に書いています。<code>devise_for</code> を上にしてください（ステップ11）。</div>
+<div class="err"><b>Capybara のテストで「Unable to find field "名前"」と出る</b><br><code>fill_in</code> に書いた文字と、画面のラベルの文字が一致していません。全角・半角や括弧の種類まで、ビューの <code>f.label</code> と同じにしてください。</div>
+</div>
+
+<div class="section">
+<div class="st">まとめの練習</div>
+<div class="pr"><div class="pr-h">ミニ練習 3</div>
+<p>ログインしたら、トップページではなくマイページに移動するようにしましょう。ヒント：<code>ApplicationController</code> に次のメソッドを足すと、Devise はログイン後の移動先としてこれを使います。</p>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/application_controller.rb（private の下に追加）</span></div><pre>  <span class="kw">def</span> <span class="fn">after_sign_in_path_for</span>(resource)
+    user_path(resource)   <span class="cm"># ログインした本人のマイページへ</span>
+  <span class="kw">end</span></pre></div>
+<p>追加したら、ステップ14の「ログインとログアウトができる」のテストに <code>expect(page).to have_current_path user_path(user)</code> を足して、テストでも確かめましょう。</p></div>
+<div class="pr"><div class="pr-h">ミニ練習 4</div>
+<p>マイページに「登録日：2026年12月10日」のように登録した日を表示しましょう。<code>@user.created_at</code> に日時が入っています。<code>@user.created_at.strftime("%Y年%m月%d日")</code> と書くと、この形の文字列になります。</p></div>
+</div>
+
+<div class="section">
+<div class="st">完了チェックリスト</div>
+<ul class="ck">
+<li>パスワードを平文で保存してはいけない理由と、ソルト・bcrypt の役割を説明できる</li>
+<li>セッションと Cookie でログイン状態が保たれる仕組みを、クロークの番号札のたとえで説明できる</li>
+<li>Devise のマイグレーションから email の2行を消して、既存の users テーブルに後付けできた</li>
+<li>email のルールを Devise に任せたあとも、第6章のテストがすべて通った</li>
+<li>コンソールで <code>encrypted_password</code> を確かめ、同じパスワードでも値が違うことを見た</li>
+<li>登録画面に名前の欄を足し、Strong Parameters で受け取れるようにした</li>
+<li>flash メッセージと、ログイン状態で切り替わるヘッダーを作った</li>
+<li><code>authenticate_user!</code> で、ログインしないと見られないページを作った</li>
+<li>Remember me の Cookie と、ログイン時にセッション ID が変わることを自分の目で確かめた</li>
+<li>Capybara で登録・ログイン・ログアウトの E2E テストを書き、すべて通った</li>
+</ul>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(6)">← 第6章へ</button><button class="nb" onclick="go(8)">第8章へ →</button></div>
 </div>
 
