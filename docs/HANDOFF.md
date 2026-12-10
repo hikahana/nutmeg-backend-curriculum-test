@@ -181,6 +181,7 @@ OpenAPI について：
 - レイアウトファイル（application.html.erb）と yield の説明
 - Tailwind 導入、クラス名の読み方を解説
 - ヘッダー・フッターをパーシャルで作る
+- Tailwind のウォッチャーは compose の別サービス `css`（`bin/rails tailwindcss:watch[always]`）で動かす。Windows ネイティブは `[poll]`。`bin/dev` は使わない
 - 補足として「バックエンド学習にビューは必要か」の論点に触れる（API だけ作って CLI で確認する進め方もあるが、初学者は画面が出た方が学習が続く、フォーム送信やセッションは画面がないと実感しにくい、という理由で採用。ただし装飾は最小限にとどめ CSS の細部には立ち入らない）
 
 ### 第6章 User モデル

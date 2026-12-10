@@ -1826,8 +1826,359 @@ git push</pre></div>
 </div>
 
 <div class="chapter" id="ch-5">
-<div class="ch-head"><div class="tag">Phase 2 — ユーザー機能</div><div class="num">第 5 章</div><h2>ビューとレイアウト</h2></div>
-<div class="todo"><b>この章は執筆中です。</b>HTML / CSS / ERB / パーシャルの基礎説明を前段に置いてから Tailwind を導入する。レイアウトファイルと yield。ヘッダー・フッターをパーシャル化。「バックエンド学習にビューは必要か」の論点にも触れる。</div>
+<div class="ch-head">
+  <div class="tag">Phase 1 — 基礎</div>
+  <div class="num">第 5 章</div>
+  <h2>ビューとレイアウト</h2>
+  <p class="ch-sum">ここまでのページは、白い背景に黒い文字が並ぶだけでした。この章では、全ページ共通のヘッダー（上部のメニュー）とフッター（下部の帯）を作り、ページ同士をリンクでつなぎます。まず HTML と CSS の基本を押さえ、そのうえで見た目を整える道具 <b>Tailwind CSS</b> を導入します。装飾は最小限にとどめ、<b>「Rails でビューをどう組み立てるか」</b>に重点を置きます。</p>
+</div>
+
+<div class="goalbox">
+  <div class="gh">この章が終わると、できるようになること</div>
+  <ul>
+    <li>よく使う HTML タグの役割が分かり、簡単なページを書ける</li>
+    <li>CSS の「どこに・何を・どうする」という書き方を読める</li>
+    <li>Tailwind のクラス名（<code>px-4</code> <code>text-sky-700</code> など）を読んで、見た目を想像できる</li>
+    <li>パーシャルを使って、ヘッダーとフッターを全ページで共有できる</li>
+    <li><code>link_to</code> と名前付きルート（<code>about_path</code> など）でリンクを書ける</li>
+    <li>リンクが正しく張られているかをテストで確かめられる</li>
+  </ul>
+</div>
+
+<div class="pre">
+<div class="pre-h">この章の前に知っておきたいこと</div>
+<div class="pi">
+  <div class="t">HTML（エイチティーエムエル）とは</div>
+  <div class="d">Web ページの<b>中身と構造</b>を書くための言語です。「ここは見出し」「ここは段落」「ここはリンク」と、文章の各部分に<b>タグ</b>で印を付けます。タグは <code>&lt;h1&gt;見出し&lt;/h1&gt;</code> のように、開始タグと終了タグ（<code>/</code> 付き）で挟むのが基本です。</div>
+  <span class="a">たとえるなら：書類の下書きに赤ペンで「ここは表題」「ここは本文」と書き込む作業</span>
+</div>
+<div class="pi">
+  <div class="t">CSS（シーエスエス）とは</div>
+  <div class="d">HTML で印を付けた部分を<b>どう見せるか</b>（色・大きさ・余白・配置）を指定する言語です。HTML が「骨組み」、CSS が「内装」にあたります。</div>
+  <span class="a">たとえるなら：HTML が家の間取り図、CSS が壁紙や家具の配置</span>
+</div>
+<div class="pi">
+  <div class="t">ERB（イーアールビー）とは（おさらい）</div>
+  <div class="d">HTML の中に Ruby を埋め込めるファイル形式で、拡張子は <code>.html.erb</code> です。<code>&lt;% %&gt;</code> は Ruby を実行するだけ、<code>&lt;%= %&gt;</code> は実行結果を HTML に書き出します。Rails はビューの ERB を実行して、最終的に普通の HTML にしてからブラウザに返します。</div>
+</div>
+<div class="pi">
+  <div class="t">Tailwind CSS（テイルウィンド）とは</div>
+  <div class="d">CSS を自分で書く代わりに、<b>あらかじめ用意された小さな部品（クラス）</b>を HTML に並べて見た目を作る道具です。たとえば <code>class="text-3xl font-bold"</code> と書けば「文字を大きく・太く」になります。CSS ファイルとの行き来が減り、HTML を見ただけで見た目が分かるのが利点です。</div>
+  <span class="a">たとえるなら：絵の具を混ぜて色を作る（CSS）代わりに、色鉛筆のセットから選ぶ（Tailwind）</span>
+</div>
+<div class="pi">
+  <div class="t">パーシャルとは</div>
+  <div class="d">ビューの一部分を切り出した、使い回し用の部品ファイルです。ファイル名を <code>_</code>（アンダースコア）で始める決まりがあります。第2章の scaffold が作った <code>_form.html.erb</code> もパーシャルで、新規作成と編集の両方のページで使われていました。</div>
+  <span class="a">たとえるなら：年賀状の差出人欄のはんこ。毎回手で書かずに、同じはんこを押せばよい</span>
+</div>
+</div>
+
+<div class="section">
+<div class="st">完成イメージ</div>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000</div></div>
+  <div class="mock-body" style="padding:0;background:#f8fafc">
+    <div style="background:#1e293b;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;flex-wrap:wrap;gap:8px">
+      <b style="font-size:15px">Sample App</b>
+      <span style="font-size:12px;display:flex;gap:14px;align-items:center">Home<span>Help</span><span>About</span><span style="background:#0284c7;border-radius:4px;padding:2px 8px">ログイン</span></span>
+    </div>
+    <div style="padding:28px 16px;text-align:center">
+      <div style="font-size:24px;font-weight:700;margin-bottom:6px;color:#1e293b">Sample App へようこそ</div>
+      <div style="font-size:13px;color:#64748b;margin-bottom:14px">Ruby on Rails で作る、学習用のアプリです。</div>
+      <span style="display:inline-block;background:#0284c7;color:#fff;border-radius:6px;padding:6px 14px;font-size:13px">新規登録はこちら</span>
+    </div>
+    <div style="border-top:1px solid #e2e8f0;margin:0 16px;padding:10px 0;font-size:11px;color:#64748b">Sample App — NUTMEG バックエンドカリキュラム</div>
+  </div>
+</div>
+<div class="mock-cap">▲ 第5章のゴール：全ページ共通のヘッダーとフッターが付く</div>
+<div class="sd">ヘッダーの「ログイン」とトップの「新規登録はこちら」は、この章ではまだ押しても何も起きません。第7章で本物のログイン機能につなぎます。</div>
+</div>
+
+<div class="section">
+<div class="st">実装ステップ</div>
+<div class="steps">
+
+<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="stitle">ブランチを作る</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch -c layout</pre></div>
+<div class="sd">sample_app のサーバーが動いていることも確かめておきましょう（<code>docker compose up</code>）。</div>
+</div></div>
+
+<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="stitle">HTML の基本を押さえる</div>
+<div class="sd">まず、ブラウザが受け取る HTML の全体像を見ておきます。Rails のビューで書いているのは、この中の <code>&lt;body&gt;</code> の一部だけです（残りはレイアウトが担当しています。第3章のおさらい）。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">html</span><span class="cwhere w-edit">エディタ（読むだけ）</span></div><pre>&lt;!DOCTYPE html&gt;            &lt;!-- 「これは HTML の文書です」という宣言 --&gt;
+&lt;html&gt;
+  &lt;head&gt;                   &lt;!-- 画面には出ない情報（タイトル、読み込む CSS など） --&gt;
+    &lt;title&gt;About | Sample App&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;                   &lt;!-- 画面に表示される部分 --&gt;
+    &lt;h1&gt;About&lt;/h1&gt;
+    &lt;p&gt;Sample App は…&lt;/p&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</pre></div>
+<div class="sd">この教材で使うタグは、ほぼ次の表に収まります。</div>
+<table class="tbl">
+<thead><tr><th>タグ</th><th>意味</th><th>例</th></tr></thead>
+<tbody>
+<tr><td><code>&lt;h1&gt;</code>〜<code>&lt;h3&gt;</code></td><td>見出し（数字が小さいほど大きな見出し）</td><td><code>&lt;h1&gt;About&lt;/h1&gt;</code></td></tr>
+<tr><td><code>&lt;p&gt;</code></td><td>段落（ひとまとまりの文章）</td><td><code>&lt;p&gt;こんにちは&lt;/p&gt;</code></td></tr>
+<tr><td><code>&lt;a&gt;</code></td><td>リンク。<code>href</code> に飛び先を書く</td><td><code>&lt;a href="/about"&gt;About&lt;/a&gt;</code></td></tr>
+<tr><td><code>&lt;ul&gt;</code> と <code>&lt;li&gt;</code></td><td>箇条書き（ul が全体、li が1項目）</td><td><code>&lt;ul&gt;&lt;li&gt;りんご&lt;/li&gt;&lt;/ul&gt;</code></td></tr>
+<tr><td><code>&lt;div&gt;</code></td><td>意味を持たない「まとまり」。見た目を整えるためによく使う</td><td><code>&lt;div class="box"&gt;…&lt;/div&gt;</code></td></tr>
+<tr><td><code>&lt;header&gt;</code> <code>&lt;nav&gt;</code> <code>&lt;main&gt;</code> <code>&lt;footer&gt;</code></td><td>ページの上部・メニュー・本体・下部を表す</td><td><code>&lt;header&gt;…&lt;/header&gt;</code></td></tr>
+<tr><td><code>&lt;strong&gt;</code></td><td>強調（太字で表示されることが多い）</td><td><code>&lt;strong&gt;注意&lt;/strong&gt;</code></td></tr>
+<tr><td><code>&lt;img&gt;</code></td><td>画像。終了タグはない</td><td><code>&lt;img src="logo.png" alt="ロゴ"&gt;</code></td></tr>
+</tbody>
+</table>
+<div class="sd"><code>href="/about"</code> や <code>class="box"</code> のように、タグの中に書く追加情報を<b>属性</b>といいます。</div>
+</div></div>
+
+<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="stitle">CSS を1つだけ書いてみる</div>
+<div class="sd">Tailwind を入れる前に、普通の CSS で見た目を変える体験をしておきます。About ページの見出しに <code>class</code> 属性を付けます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "About" %&gt;</span>
+&lt;h1 class=<span class="str">"page-title"</span>&gt;About&lt;/h1&gt;
+&lt;p&gt;Sample App は、Ruby on Rails の学習用に作っているアプリです。&lt;/p&gt;</pre></div>
+<div class="sd">次に、CSS ファイルにルールを書きます。<code>app/assets/stylesheets/application.css</code> は最初からあるファイルです。説明のコメントの下に追記します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">css</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/assets/stylesheets/application.css（末尾に追加）</span></div><pre><span class="cm">/* class="page-title" が付いた要素の見た目 */</span>
+<span class="fn">.page-title</span> {
+  color: <span class="nm">#0369a1</span>;     <span class="cm">/* 文字の色（青） */</span>
+  font-size: <span class="nm">32px</span>;    <span class="cm">/* 文字の大きさ */</span>
+  margin-bottom: <span class="nm">16px</span>; <span class="cm">/* 下の余白 */</span>
+}</pre></div>
+<div class="sd">CSS は「<b>どこに</b>（セレクタ）、<b>何を</b>（プロパティ）、<b>どうする</b>（値）」の組み合わせで書きます。<code>.page-title</code> の <code>.</code> は「このクラス名が付いた要素に」という意味です。ブラウザを再読み込みして、見出しが青く大きくなれば成功です。</div>
+<div class="hint"><b>ブラウザの開発者ツールで確かめる：</b>見出しの上で右クリック →「検証」（Chrome）または「要素を調査」を選ぶと、その要素の HTML と、効いている CSS が一覧で見られます。見た目が思いどおりにならないときの一番の手がかりです。</div>
+</div></div>
+
+<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="stitle">Tailwind CSS を入れる</div>
+<div class="sd">gem を追加するので、<b>サーバーのターミナルで <code>Ctrl + C</code> を押して止めてから</b>作業します（第3章と同じ流れです）。<code>Gemfile</code> の末尾に1行追加します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">Gemfile（末尾に追加）</span></div><pre>gem <span class="str">"tailwindcss-rails"</span>   <span class="cm"># Tailwind CSS を Rails で使うための gem</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bundle install
+docker compose run --rm web bin/rails tailwindcss:install</pre></div>
+<div class="sd">2つ目のコマンドが、Tailwind を使うための準備をまとめて行います。主に次のファイルが作られたり変更されたりします。</div>
+<table class="tbl">
+<thead><tr><th>ファイル</th><th>役割</th></tr></thead>
+<tbody>
+<tr><td><code>app/assets/tailwind/application.css</code></td><td>Tailwind の設定の入口。中身は <code>@import "tailwindcss";</code> の1行</td></tr>
+<tr><td><code>app/assets/builds/tailwind.css</code></td><td>Tailwind が作った完成品の CSS。<b>自分では編集しない</b>（自動で作り直される）</td></tr>
+<tr><td><code>app/views/layouts/application.html.erb</code></td><td><code>&lt;%= yield %&gt;</code> が <code>&lt;main class="…"&gt;</code> で囲まれる</td></tr>
+<tr><td><code>Procfile.dev</code>、<code>bin/dev</code></td><td>Docker を使わない場合の起動用ファイル。このカリキュラムでは使わない</td></tr>
+</tbody>
+</table>
+<div class="sd"><b>Tailwind の仕組み：</b>Tailwind は、ビューのファイルを読んで「使われているクラス名」を探し、それに必要な CSS だけを集めて <code>tailwind.css</code> を作ります。そのため、ビューを書き換えるたびに CSS を作り直す係（<b>ウォッチャー</b>）を動かしておく必要があります。Docker では、この係を別の箱として <code>docker-compose.yml</code> に追加します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docker-compose.yml（web の下に css を追加）</span></div><pre><span class="kw">services:</span>
+  <span class="fn">db:</span>
+    <span class="cm"># （変更なし）</span>
+
+  <span class="fn">web:</span>
+    <span class="cm"># （変更なし）</span>
+
+  <span class="cm"># ── Tailwind の CSS を作り直し続ける箱 ──</span>
+  <span class="fn">css:</span>
+    build: .
+    command: bin/rails tailwindcss:watch[always]
+    volumes:
+      - .:/app
+      - bundle_cache:/usr/local/bundle
+
+<span class="kw">volumes:</span>
+  <span class="cm"># （変更なし）</span></pre></div>
+<div class="etabs">
+  <button class="etab active" data-env="mac">macOS</button>
+  <button class="etab" data-env="wsl">Windows WSL</button>
+  <button class="etab" data-env="win">Windows ネイティブ</button>
+</div>
+<div class="epanel active" data-env="mac"><p class="x">上のとおりで動きます。</p></div>
+<div class="epanel" data-env="wsl"><p class="x">上のとおりで動きます。プロジェクトが <code>/home/</code> 配下にあることが前提です（<code>/mnt/c/</code> 配下だとファイルの変更が検知されません）。</p></div>
+<div class="epanel" data-env="win">
+  <p class="x">Windows のフォルダを Docker と共有していると、ファイルの変更が箱の中に通知されないことがあります。ビューを保存しても見た目が変わらない場合は、<code>command</code> を次のように変えてください。<code>poll</code> は「定期的にファイルを見に行く」方式です。</p>
+  <div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docker-compose.yml</span></div><pre>    command: bin/rails tailwindcss:watch[poll]</pre></div>
+</div>
+<div class="sd"><code>[always]</code> は「箱の中でも止まらずに見張り続けて」という指定です。これがないと、ウォッチャーが起動直後に終了してしまいます。保存したら起動します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose up
+<span class="cm"># → css-1  | ≈ tailwindcss v4.x.x</span>
+<span class="cm"># → css-1  | Done in 111ms     ← CSS が作られた</span></pre></div>
+<div class="sd">ログの行頭が <code>web-1</code> ならサーバー、<code>css-1</code> ならウォッチャーからの記録です。ビューを保存するたびに <code>css-1 | Done in …</code> が出れば、正しく見張れています。</div>
+<div class="warn"><b>見出しが普通の文字の大きさになった？：</b>Tailwind を入れると、ブラウザが最初から付けている見た目（見出しを大きく太くする、箇条書きに点を付ける、など）がいったんすべて取り消されます。どのブラウザでも同じ見た目から始めるための仕組みです。見出しの大きさは、次のステップのようにクラスで指定します。</div>
+</div></div>
+
+<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="stitle">Tailwind のクラス名を読む</div>
+<div class="sd">ステップ3で CSS ファイルに書いた見た目を、Tailwind のクラスで書き直します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "About" %&gt;</span>
+&lt;h1 class=<span class="str">"mb-4 text-3xl font-bold text-sky-700"</span>&gt;About&lt;/h1&gt;
+&lt;p&gt;Sample App は、Ruby on Rails の学習用に作っているアプリです。&lt;/p&gt;</pre></div>
+<div class="sd">同じ見た目になったら、<code>application.css</code> に足した <code>.page-title</code> のルールは消して構いません。CSS ファイルを開かなくても、HTML を見ただけで見た目が分かるようになりました。クラス名は、次の規則で読めます。</div>
+<table class="tbl">
+<thead><tr><th>クラス名</th><th>読み方</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>text-3xl</code></td><td>text ＋ 大きさ</td><td>文字の大きさ（sm → base → lg → xl → 2xl → 3xl の順に大きい）</td></tr>
+<tr><td><code>text-sky-700</code></td><td>text ＋ 色名 ＋ 濃さ</td><td>文字の色。濃さは 50（薄い）〜 950（濃い）</td></tr>
+<tr><td><code>bg-slate-800</code></td><td>bg（background）＋ 色 ＋ 濃さ</td><td>背景の色</td></tr>
+<tr><td><code>font-bold</code></td><td>font ＋ 太さ</td><td>太字</td></tr>
+<tr><td><code>p-4</code> <code>px-4</code> <code>py-2</code></td><td>p（padding）＋ 向き ＋ 量</td><td>内側の余白。x は左右、y は上下。数字1つで 0.25rem（約4px）</td></tr>
+<tr><td><code>m-4</code> <code>mb-4</code> <code>mt-16</code></td><td>m（margin）＋ 向き ＋ 量</td><td>外側の余白。t は上、b は下</td></tr>
+<tr><td><code>rounded</code></td><td>rounded</td><td>角を丸くする</td></tr>
+<tr><td><code>flex</code> <code>gap-6</code></td><td>flex ＋ gap</td><td>中身を横に並べ、間を空ける</td></tr>
+<tr><td><code>max-w-4xl</code> <code>mx-auto</code></td><td>最大幅 ＋ 左右の外側余白を自動</td><td>幅を一定以内に収め、中央に寄せる</td></tr>
+<tr><td><code>hover:underline</code></td><td>状態 ＋ <code>:</code> ＋ クラス</td><td>マウスを乗せたときだけ下線を引く</td></tr>
+</tbody>
+</table>
+<div class="note"><b>全部覚えなくて大丈夫：</b>Tailwind のクラスは数千あります。使いたい見た目があれば、公式サイト（tailwindcss.com）の検索窓に「margin」「color」などと入れれば見つかります。このカリキュラムでは、上の表に出てくる程度のクラスしか使いません。</div>
+</div></div>
+
+<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="stitle">名前付きルートを確かめる</div>
+<div class="sd">ヘッダーにリンクを並べる前に、リンク先の書き方を知っておきます。<code>config/routes.rb</code> に書いたルートには、自動で<b>名前</b>が付いています。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails routes -c static_pages</pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre> Prefix Verb URI Pattern      Controller#Action
+   root GET  /                static_pages#home
+  about GET  /about(.:format) static_pages#about
+   help GET  /help(.:format)  static_pages#help</pre></div>
+<div class="sd">左端の <b>Prefix</b> が名前です。名前の後ろに <code>_path</code> を付けると、その URL を表すメソッドになります。</div>
+<table class="tbl">
+<thead><tr><th>書き方</th><th>中身</th></tr></thead>
+<tbody>
+<tr><td><code>root_path</code></td><td><code>"/"</code></td></tr>
+<tr><td><code>about_path</code></td><td><code>"/about"</code></td></tr>
+<tr><td><code>help_path</code></td><td><code>"/help"</code></td></tr>
+</tbody>
+</table>
+<div class="sd">リンクを作るには <code>link_to "表示する文字", 飛び先</code> を使います。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ（書き方の例）</span></div><pre><span class="kw">&lt;%= link_to "About", about_path %&gt;</span>
+<span class="cm">&lt;%# ↓ Rails がこの HTML に変換してブラウザに返す %&gt;</span>
+&lt;a href=<span class="str">"/about"</span>&gt;About&lt;/a&gt;</pre></div>
+<div class="sdd"><b>なぜ URL を直接書かないのか：</b><code>"/about"</code> と直接書いても動きます。しかし、あとで URL を <code>/about-us</code> に変えたくなったとき、直接書いていると全ページのリンクを探して直すことになります。名前付きルートなら <code>routes.rb</code> の1行を変えるだけで、全リンクが追従します。「URL はルートで1か所だけ決める」というルールです。</div>
+</div></div>
+
+<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="stitle">ヘッダーとフッターをパーシャルで作る</div>
+<div class="sd"><code>app/views/layouts/</code> フォルダに、<code>_header.html.erb</code> を新規作成します（先頭の <code>_</code> を忘れずに）。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_header.html.erb</span></div><pre>&lt;header class=<span class="str">"bg-slate-800 text-white"</span>&gt;
+  &lt;nav class=<span class="str">"mx-auto flex max-w-4xl items-center justify-between px-4 py-3"</span>&gt;
+    <span class="kw">&lt;%= link_to "Sample App", root_path, class: "text-lg font-bold" %&gt;</span>
+    &lt;ul class=<span class="str">"flex gap-6 text-sm"</span>&gt;
+      &lt;li&gt;<span class="kw">&lt;%= link_to "Home", root_path, class: "hover:underline" %&gt;</span>&lt;/li&gt;
+      &lt;li&gt;<span class="kw">&lt;%= link_to "Help", help_path, class: "hover:underline" %&gt;</span>&lt;/li&gt;
+      &lt;li&gt;<span class="kw">&lt;%= link_to "About", about_path, class: "hover:underline" %&gt;</span>&lt;/li&gt;
+      <span class="cm">&lt;%# ログインは第7章で作る。今は飛び先を "#"（どこにも行かない）にしておく %&gt;</span>
+      &lt;li&gt;<span class="kw">&lt;%= link_to "ログイン", "#", class: "rounded bg-sky-600 px-3 py-1 hover:bg-sky-500" %&gt;</span>&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/nav&gt;
+&lt;/header&gt;</pre></div>
+<div class="sd"><code>link_to</code> の最後の <code>class: "…"</code> は、作られる <code>&lt;a&gt;</code> タグに付けるクラスです（第4章で見た「最後の引数のハッシュの <code>{ }</code> を省略する」書き方です）。<code>items-center</code> は縦方向の中央ぞろえ、<code>justify-between</code> は「両端に寄せる」という意味で、ロゴを左に、メニューを右に配置しています。</div>
+<div class="sd">続けて、<code>_footer.html.erb</code> を作ります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_footer.html.erb</span></div><pre>&lt;footer class=<span class="str">"mx-auto mt-16 max-w-4xl border-t border-slate-200 px-4 py-6 text-sm text-slate-500"</span>&gt;
+  &lt;p&gt;Sample App — NUTMEG バックエンドカリキュラム&lt;/p&gt;
+&lt;/footer&gt;</pre></div>
+<div class="sd">最後に、レイアウトの <code>&lt;body&gt;</code> の中身を書き換えて、2つのパーシャルを差し込みます。<code>&lt;head&gt;</code> の部分は変えません。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/application.html.erb（body の部分）</span></div><pre>  &lt;body class=<span class="str">"bg-slate-50 text-slate-800"</span>&gt;
+    <span class="kw">&lt;%= render "layouts/header" %&gt;</span>   <span class="cm">&lt;%# _header.html.erb を差し込む %&gt;</span>
+    &lt;main class=<span class="str">"mx-auto max-w-4xl px-4 py-10"</span>&gt;
+      <span class="kw">&lt;%= yield %&gt;</span>                     <span class="cm">&lt;%# 各ページの中身 %&gt;</span>
+    &lt;/main&gt;
+    <span class="kw">&lt;%= render "layouts/footer" %&gt;</span>   <span class="cm">&lt;%# _footer.html.erb を差し込む %&gt;</span>
+  &lt;/body&gt;</pre></div>
+<div class="sd"><code>render "layouts/header"</code> と書くと、Rails は <code>app/views/layouts/_header.html.erb</code> を探します。呼び出すときは <code>_</code> と <code>.html.erb</code> を省略するのが決まりです。</div>
+<div class="tree"><span class="d">app/views/</span>
+├── <span class="d">layouts/</span>
+│   ├── <span class="h">application.html.erb</span>   <span class="c"># 全ページ共通の外枠</span>
+│   ├── <span class="h">_header.html.erb</span>       <span class="c"># ヘッダー（パーシャル）</span>
+│   └── <span class="h">_footer.html.erb</span>       <span class="c"># フッター（パーシャル）</span>
+└── <span class="d">static_pages/</span>
+    ├── home.html.erb          <span class="c"># yield に差し込まれる中身</span>
+    ├── about.html.erb
+    └── help.html.erb</div>
+<div class="hint"><b>確認：</b>Home・Help・About のどのページを開いても、同じヘッダーとフッターが付いていれば成功です。ヘッダーのリンクでページを行き来できることも確かめましょう。</div>
+</div></div>
+
+<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="stitle">トップページを整える</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/home.html.erb</span></div><pre>&lt;div class=<span class="str">"py-10 text-center"</span>&gt;
+  &lt;h1 class=<span class="str">"mb-2 text-3xl font-bold"</span>&gt;Sample App へようこそ&lt;/h1&gt;
+  &lt;p class=<span class="str">"mb-6 text-slate-500"</span>&gt;Ruby on Rails で作る、学習用のアプリです。&lt;/p&gt;
+  <span class="cm">&lt;%# 新規登録も第7章で作る。今は "#" にしておく %&gt;</span>
+  <span class="kw">&lt;%= link_to "新規登録はこちら", "#", class: "rounded-md bg-sky-600 px-5 py-2 text-white hover:bg-sky-500" %&gt;</span>
+&lt;/div&gt;</pre></div>
+<div class="note"><b>第3章のタイトル設定について：</b>第4章のチャレンジで <code>full_title</code> を作った人は、Home には <code>content_for :title</code> を書かないままで構いません。チャレンジをしていない人は、先頭に <code>&lt;% content_for :title, "Home" %&gt;</code> を残しておいてください（第3章のテストが通るようにするため）。</div>
+<div class="pr"><div class="pr-h">ミニ練習 1</div>
+<p>Help ページと About ページの見出し・本文にも、Tailwind のクラスで見た目を付けましょう。About と同じ <code>mb-4 text-3xl font-bold</code> を見出しに付けると、ページ間で見た目がそろいます。本文の <code>&lt;p&gt;</code> には <code>leading-relaxed</code>（行間を広げる）を付けると読みやすくなります。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">9</div><div class="sbody">
+<div class="stitle">リンクをテストで確かめる</div>
+<div class="sd">ヘッダーのリンクが正しく張られているかを、テストで確かめます。<code>spec/requests/layout_links_spec.rb</code> を新規作成します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/layout_links_spec.rb</span></div><pre><span class="kw">require</span> <span class="str">"rails_helper"</span>
+
+<span class="cl">RSpec</span>.describe <span class="str">"レイアウトのリンク"</span>, type: <span class="str">:request</span> <span class="kw">do</span>
+  it <span class="str">"ヘッダーに各ページへのリンクがある"</span> <span class="kw">do</span>
+    get root_path
+    <span class="cm"># トップへのリンクは「Sample App」と「Home」の2つあるはず</span>
+    assert_select <span class="str">"a[href=?]"</span>, root_path, count: <span class="nm">2</span>
+    assert_select <span class="str">"a[href=?]"</span>, help_path
+    assert_select <span class="str">"a[href=?]"</span>, about_path
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>assert_select</code> は、返ってきた HTML の中に、指定した形のタグがあるかを調べます。<code>"a[href=?]", about_path</code> は「<code>href</code> が <code>/about</code> になっている <code>&lt;a&gt;</code> タグ」という意味です。<code>?</code> の部分に、後ろの値が入ります。テストの中でも名前付きルートが使えるので、URL が変わってもテストを直す必要はありません。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec
+<span class="cm"># → 4 examples, 0 failures</span></pre></div>
+<div class="pr"><div class="pr-h">ミニ練習 2（テストが見張っていることを確かめる）</div>
+<p><code>_header.html.erb</code> の Help のリンク先を、うっかり <code>root_path</code> にしてしまったことにしてテストを実行しましょう。「Expected exactly 2 elements matching "a[href=\"/\"]", found 3.」（トップへのリンクが2つのはずが3つある）と失敗するはずです。確かめたら <code>help_path</code> に戻します。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">10</div><div class="sbody">
+<div class="stitle">取り込んで push する</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+git commit -m <span class="str">"Tailwind を導入し、ヘッダーとフッターを追加"</span>
+git switch main
+git merge layout
+git push</pre></div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
+<div class="st">補足：バックエンドの学習に、ビューは必要か</div>
+<p class="x">このカリキュラムはバックエンド（サーバー側）の教材ですが、画面（ビュー）も作っています。API（画面を持たず、データだけを返す仕組み）を作って、ターミナルから動作を確かめる進め方もあります。それでもビューを作るのは、次の理由からです。</p>
+<ul class="ck">
+<li>画面があると、作ったものが目に見えて動くので、学習を続けやすい</li>
+<li>第7章のフォーム送信やログイン（セッション）は、ブラウザで操作しないと仕組みを実感しにくい</li>
+<li>Rails は画面とサーバー側を1つのアプリで作る前提で設計されており、Rails 本来の流れをそのまま学べる</li>
+</ul>
+<p class="x">ただし、見た目の作り込みはこのカリキュラムの目的ではありません。Tailwind のクラスは、この章で紹介した程度にとどめ、CSS の細かい話には立ち入りません。</p>
+</div>
+
+<div class="section">
+<div class="st">つまずきポイント</div>
+<div class="err"><b>クラスを付けたのに見た目が変わらない</b><br>① <code>docker compose up</code> のログに <code>css-1</code> の行が出ているか確認してください。出ていなければ <code>docker-compose.yml</code> の css の設定を見直します。② ビューを保存したときに <code>css-1 | Done in …</code> が出ないなら、ファイルの変更が届いていません（Windows ネイティブの場合は <code>[poll]</code> に変えます）。③ ブラウザが古い CSS を覚えていることがあります。<code>Ctrl + Shift + R</code>（Mac は <code>Cmd + Shift + R</code>）で強制的に再読み込みしてください。</div>
+<div class="err"><b>css-1 exited with code 0 と出て、ウォッチャーが止まる</b><br><code>command</code> の <code>[always]</code> が抜けています。<code>bin/rails tailwindcss:watch[always]</code> になっているか確認してください。</div>
+<div class="err"><b>「Missing partial layouts/_header」と出る</b><br>パーシャルのファイルが見つかりません。ファイル名が <code>_</code> で始まっているか、<code>app/views/layouts/</code> の中にあるか、拡張子が <code>.html.erb</code> かを確認してください。</div>
+<div class="err"><b>「undefined local variable or method `help_path'」と出る</b><br>その名前のルートがありません。<code>docker compose exec web bin/rails routes</code> で、Prefix に <code>help</code> があるか確認してください。</div>
+<div class="err"><b>文字列をつなげて作ったクラス名が効かない</b><br>Tailwind はファイルの中の文字をそのまま探すので、<code>"text-#{color}-700"</code> のように組み立てたクラス名は見つけられません。<code>"text-sky-700"</code> のように、クラス名は省略せず完全な形で書いてください。</div>
+</div>
+
+<div class="section">
+<div class="st">まとめの練習</div>
+<div class="pr"><div class="pr-h">ミニ練習 3</div>
+<p>フッターに About と Help へのリンクを追加しましょう。① <code>_footer.html.erb</code> に <code>link_to</code> で2つのリンクを足す（名前付きルートを使うこと）。② テストに「フッターのリンクも含めて、<code>about_path</code> へのリンクは2つある」ことを確かめる <code>count: 2</code> を足す。③ テストが緑になることを確かめる。</p></div>
+</div>
+
+<div class="section">
+<div class="st">完了チェックリスト</div>
+<ul class="ck">
+<li>h1・p・a・ul/li・div のタグの役割が分かる</li>
+<li>CSS の「セレクタ・プロパティ・値」の組み合わせを読める</li>
+<li>Tailwind を入れ、ウォッチャー（css の箱）が動いている</li>
+<li><code>px-4</code> <code>text-sky-700</code> <code>bg-slate-800</code> などのクラス名から見た目を想像できる</li>
+<li>ヘッダーとフッターをパーシャルにして、全ページに表示した</li>
+<li><code>link_to</code> と <code>about_path</code> などの名前付きルートでリンクを書いた</li>
+<li>リンクのテストを書き、わざと壊すと失敗することを確かめた</li>
+</ul>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(4)">← 第4章へ</button><button class="nb" onclick="go(6)">第6章へ →</button></div>
 </div>
 
