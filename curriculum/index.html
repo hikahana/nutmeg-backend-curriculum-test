@@ -3304,8 +3304,709 @@ git push</pre></div>
 </div>
 
 <div class="chapter" id="ch-8">
-<div class="ch-head"><div class="tag">Phase 2 — ユーザー機能</div><div class="num">第 8 章</div><h2>認可とユーザー管理</h2></div>
-<div class="todo"><b>この章は執筆中です。</b>認証と認可の違いを冒頭で最重要項目として説明（具体例つき）。ユーザー一覧・詳細・プロフィール編集を作る（form_with、エラー表示、Turbo の 422 問題）。admin フラグ追加と Strong Parameters に含めない理由。Pundit 導入と UserPolicy。コントローラとビューの両方でポリシーを使う。kaminari でページネーション。URL 直叩きを想定した認可テスト。</div>
+<div class="ch-head">
+  <div class="tag">Phase 2 — ユーザー機能</div>
+  <div class="num">第 8 章</div>
+  <h2>認可とユーザー管理</h2>
+  <p class="ch-sum">最後の章です。ユーザー一覧・プロフィール編集・ユーザー削除を作り、「<b>誰が何をしてよいか</b>」のルール（認可）をかけます。第7章で「ログインしている人が誰か」は分かるようになりました。この章では、「その人がこの操作をしてよいか」を判断する仕組みを <b>Pundit（パンディット）</b> で作ります。フォームの作り方（<code>form_with</code>）と、Turbo を使うときのエラー表示の決まりごともここで扱います。</p>
+</div>
+
+<div class="goalbox">
+  <div class="gh">この章が終わると、できるようになること</div>
+  <ul>
+    <li>認証と認可の違いを、具体例を挙げて説明できる</li>
+    <li><code>form_with</code> で編集フォームを作り、入力エラーを表示できる</li>
+    <li>Turbo で入力エラーを表示するには 422 を返す必要があることを説明できる</li>
+    <li>admin（管理者）の列を追加し、Strong Parameters に含めてはいけない理由を説明できる</li>
+    <li>Pundit のポリシーで「本人か管理者だけ編集できる」などのルールを書ける</li>
+    <li>コントローラとビューの両方でポリシーを使い分けられる</li>
+    <li>kaminari でユーザー一覧をページに分けられる</li>
+    <li>URL を直接たたかれる場面を想定して、認可のテストを書ける</li>
+  </ul>
+</div>
+
+<div class="section">
+<div class="st">最初に：認証と認可はまったく別のもの</div>
+<p class="x">この章で一番大事なことです。似た言葉ですが、確かめていることが違います。</p>
+<table class="tbl">
+<thead><tr><th></th><th>認証（Authentication）</th><th>認可（Authorization）</th></tr></thead>
+<tbody>
+<tr><td>確かめること</td><td><b>あなたは誰か</b></td><td><b>あなたは何をしてよいか</b></td></tr>
+<tr><td>このアプリでは</td><td>ログイン（第7章、Devise）</td><td>編集・削除の権限（この章、Pundit）</td></tr>
+<tr><td>失敗したとき</td><td>ログイン画面へ移動させる</td><td>「権限がありません」と断る</td></tr>
+<tr><td>たとえるなら</td><td>会社の入館証。持っていればビルに入れる</td><td>部屋ごとの鍵。入館証があっても、社長室には社長しか入れない</td></tr>
+</tbody>
+</table>
+<div class="sd"><b>具体例：</b>太郎と花子がどちらもログインしているとします。</div>
+<table class="tbl">
+<thead><tr><th>操作</th><th>認証</th><th>認可</th><th>結果</th></tr></thead>
+<tbody>
+<tr><td>太郎が、太郎のプロフィールを編集する</td><td>太郎だと確認できた</td><td>本人なので OK</td><td>編集できる</td></tr>
+<tr><td>太郎が、花子のプロフィールを編集する</td><td>太郎だと確認できた</td><td>本人ではないので NG</td><td><b>断られる</b></td></tr>
+<tr><td>ログインしていない人が、花子のプロフィールを編集する</td><td>誰か分からない</td><td>（判断する前に止まる）</td><td>ログイン画面へ</td></tr>
+</tbody>
+</table>
+<div class="sd">2行目に注目してください。太郎は<b>ちゃんとログインしている</b>のに、断られます。認証が通っても、認可が通らなければ操作はできません。第7章の終わりで「ログインしていれば他人のマイページも見られる」と書いたのは、まだ認可がなかったからです。</div>
+</div>
+
+<div class="pre">
+<div class="pre-h">この章の前に知っておきたいこと</div>
+<div class="pi">
+  <div class="t">Pundit（パンディット）とは</div>
+  <div class="d">認可のルールを書くための gem です。「ユーザーに関するルール」「投稿に関するルール」のように、対象ごとに<b>ポリシー</b>というクラスを作り、その中に「編集してよいのは誰か」「削除してよいのは誰か」をメソッドとして書きます。ルールが1か所にまとまるので、あとから読んでも確かめやすくなります。</div>
+  <span class="a">たとえるなら：施設の利用規約の冊子。「会議室は社員なら誰でも」「サーバー室は管理者だけ」と部屋ごとに書いてあり、受付はそれを見て判断する</span>
+</div>
+<div class="pi">
+  <div class="t">kaminari（カミナリ）とは</div>
+  <div class="d">一覧をページに分ける（ページネーション）ための gem です。ユーザーが1000人いるときに全員を1ページに並べると、表示が遅く、探しにくくなります。「1ページ25人ずつ」に分けて、「次へ」のリンクで移れるようにします。</div>
+</div>
+<div class="pi">
+  <div class="t">seed（シード）と Faker（フェイカー）とは</div>
+  <div class="d"><b>seed</b> は、開発用のサンプルデータを入れる仕組みです。<code>db/seeds.rb</code> に「ユーザーを50人作る」と書いておけば、コマンド1つで投入できます。<b>Faker</b> は、それらしい名前やメールアドレスをランダムに作ってくれる gem です。</div>
+</div>
+<div class="pi">
+  <div class="t">form_with（フォームウィズ）とは</div>
+  <div class="d">Rails でフォームを作るメソッドです。<code>form_with(model: @user)</code> と書くと、そのユーザーを更新するための送信先（<code>PATCH /users/1</code>）や入力欄の名前を、Rails が自動で決めてくれます。第2章の scaffold が作った <code>_form.html.erb</code> もこれを使っていました。</div>
+</div>
+</div>
+
+<div class="section">
+<div class="st">完成イメージ</div>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000/users</div></div>
+  <div class="mock-body" style="padding:0;background:#f8fafc">
+    <div style="background:#1e293b;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;flex-wrap:wrap;gap:8px">
+      <b style="font-size:15px">Sample App</b>
+      <span style="font-size:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">Home<span>Help</span><span>About</span><span>ユーザー一覧</span><span>マイページ</span><span style="background:#475569;border-radius:4px;padding:2px 8px">ログアウト</span></span>
+    </div>
+    <div style="padding:16px">
+      <div style="font-size:20px;font-weight:700;margin-bottom:12px">ユーザー一覧</div>
+      <div style="border:1px solid #e2e8f0;border-radius:4px;background:#fff;font-size:13px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #e2e8f0"><span style="text-decoration:underline">管理者</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #e2e8f0"><span style="text-decoration:underline">武田 結菜</span><span style="background:#dc2626;color:#fff;border-radius:4px;padding:2px 8px;font-size:11px">削除</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px"><span style="text-decoration:underline">柴田 彩乃</span><span style="background:#dc2626;color:#fff;border-radius:4px;padding:2px 8px;font-size:11px">削除</span></div>
+      </div>
+      <div style="margin-top:12px;font-size:12px;color:#334155">1 <u>2</u> <u>3</u> <u>Next ›</u> <u>Last »</u></div>
+    </div>
+  </div>
+</div>
+<div class="mock-cap">▲ 管理者でログインしたときのユーザー一覧。一般ユーザーには「削除」ボタンが表示されない</div>
+</div>
+
+<div class="section">
+<div class="st">実装ステップ</div>
+<div class="steps">
+
+<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="stitle">ブランチを作り、仕様を書く</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch -c user-management</pre></div>
+<div class="sd">今回は2つの仕様を書きます。1つ目は User への <code>admin</code>（管理者かどうか）の追加です。<code>docs/specs/user.yml</code> の <code>attributes</code> に追記します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml（attributes に追記）</span></div><pre>  <span class="fn">admin:</span>
+    type: boolean
+    description: 管理者かどうか
+    null: false
+    default: false              <span class="cm"># 何も指定しなければ一般ユーザー</span>
+    editable_by_form: false     <span class="cm"># フォームからは絶対に変更させない</span></pre></div>
+<div class="sd">2つ目は、「誰が何をしてよいか」の表です。認可のルールは、表にすると漏れに気づきやすくなります。<code>docs/specs/user_permissions.yml</code> を新規作成します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user_permissions.yml</span></div><pre><span class="cm"># User に対する操作の権限（ログインしていない人は、すべてログイン画面へ）</span>
+<span class="fn">resource:</span> User
+<span class="fn">permissions:</span>
+  index:   { 本人: ○, 他人: ○, 管理者: ○ }   <span class="cm"># 一覧を見る</span>
+  show:    { 本人: ○, 他人: ○, 管理者: ○ }   <span class="cm"># 詳細を見る</span>
+  update:  { 本人: ○, 他人: ×, 管理者: ○ }   <span class="cm"># 編集する</span>
+  destroy: { 本人: ×, 他人: ×, 管理者: ○ }   <span class="cm"># 削除する（管理者でも自分自身は不可）</span></pre></div>
+<div class="sd">これをそのまま表にすると次のとおりです。このあと書くポリシーとテストは、すべてこの表が「正解」になります。</div>
+<table class="tbl">
+<thead><tr><th>操作</th><th>本人</th><th>他人（一般ユーザー）</th><th>管理者</th></tr></thead>
+<tbody>
+<tr><td>一覧・詳細を見る</td><td>○</td><td>○</td><td>○</td></tr>
+<tr><td>編集する</td><td>○</td><td>×</td><td>○</td></tr>
+<tr><td>削除する</td><td>×</td><td>×</td><td>○（自分自身は ×）</td></tr>
+</tbody>
+</table>
+</div></div>
+
+<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="stitle">gem をまとめて入れる</div>
+<div class="sd">この章で使う3つの gem を、最初にまとめて入れます。<b>サーバーを <code>Ctrl + C</code> で止めてから</b>、<code>Gemfile</code> の末尾に追加します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">Gemfile（末尾に追加）</span></div><pre>gem <span class="str">"pundit"</span>     <span class="cm"># 認可のルール</span>
+gem <span class="str">"kaminari"</span>   <span class="cm"># ページネーション</span>
+gem <span class="str">"faker"</span>      <span class="cm"># サンプルデータ作り</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bundle install
+docker compose run --rm web bin/rails generate pundit:install   <span class="cm"># app/policies/application_policy.rb ができる</span></pre></div>
+<div class="sd">続けて、admin の列を追加するマイグレーションを作ります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bin/rails generate migration AddAdminToUsers admin:boolean</pre></div>
+<div class="sd"><code>AddAdminToUsers</code>（Users に Admin を足す）という名前と <code>admin:boolean</code> から、Rails が中身を推測して書いてくれます。仕様の <code>default: false</code> と <code>null: false</code> を書き足してから実行します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">db/migrate/20XXXXXXXXXXXX_add_admin_to_users.rb</span></div><pre><span class="kw">class</span> <span class="cl">AddAdminToUsers</span> &lt; <span class="cl">ActiveRecord</span>::<span class="cl">Migration</span>[<span class="nm">8.1</span>]
+  <span class="kw">def</span> <span class="fn">change</span>
+    <span class="cm"># default: false を付けないと、既存のユーザーの admin が空（NULL）になる</span>
+    add_column <span class="str">:users</span>, <span class="str">:admin</span>, <span class="str">:boolean</span>, default: <span class="kw">false</span>, null: <span class="kw">false</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bin/rails db:migrate
+docker compose up</pre></div>
+<div class="note"><b>boolean の列には <code>?</code> 付きのメソッドができる：</b>admin の列を足すと、<code>user.admin?</code> で true / false を調べられるようになります（第4章の「<code>?</code> で終わるメソッドは質問」の慣習どおりです）。</div>
+</div></div>
+
+<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="stitle">サンプルユーザーを50人入れる</div>
+<div class="sd">一覧やページ分けを試すには、ユーザーがたくさん必要です。<code>db/seeds.rb</code> を書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">db/seeds.rb</span></div><pre><span class="cm"># 開発用のサンプルデータ。bin/rails db:seed で投入する</span>
+<span class="cl">Faker</span>::<span class="cl">Config</span>.locale = <span class="str">:ja</span>   <span class="cm"># 日本語の名前を作る</span>
+
+<span class="cm"># 管理者を1人</span>
+<span class="cl">User</span>.find_or_create_by!(email: <span class="str">"admin@example.com"</span>) <span class="kw">do</span> |user|
+  user.name = <span class="str">"管理者"</span>
+  user.password = <span class="str">"password"</span>
+  user.admin = <span class="kw">true</span>
+<span class="kw">end</span>
+
+<span class="cm"># 一般ユーザーを50人</span>
+<span class="nm">50</span>.times <span class="kw">do</span> |n|
+  <span class="cl">User</span>.find_or_create_by!(email: <span class="str">"user#{n + 1}@example.com"</span>) <span class="kw">do</span> |user|
+    user.name = <span class="cl">Faker</span>::<span class="cl">Name</span>.name    <span class="cm"># 例：「武田 結菜」</span>
+    user.password = <span class="str">"password"</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>find_or_create_by!</code> は「そのメールアドレスのユーザーがいなければ作る、いれば何もしない」というメソッドです。何回実行しても、同じユーザーが重複して作られません。最後の <code>!</code> は「失敗したらエラーで止まる」という意味で、サンプルデータの作成に失敗したことに気づけるようにしています。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails db:seed</pre></div>
+<div class="sd">admin@example.com（パスワード password）が管理者、user1@example.com 〜 user50@example.com（パスワード password）が一般ユーザーです。このあとの動作確認で使います。</div>
+</div></div>
+
+<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="stitle">一覧・詳細・編集・削除を作る（まだ認可なし）</div>
+<div class="sd">まずは認可を考えずに、画面と処理を作ります。ルートを書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/routes.rb（resources の行）</span></div><pre>  <span class="cm"># new と create は Devise の新規登録があるので作らない</span>
+  resources <span class="str">:users</span>, only: [ <span class="str">:index</span>, <span class="str">:show</span>, <span class="str">:edit</span>, <span class="str">:update</span>, <span class="str">:destroy</span> ]</pre></div>
+<div class="sd">コントローラを書き換えます。第2章の scaffold のコードと見比べると、ほぼ同じ形をしていることが分かるはずです。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/users_controller.rb</span></div><pre><span class="kw">class</span> <span class="cl">UsersController</span> &lt; <span class="cl">ApplicationController</span>
+  before_action <span class="str">:authenticate_user!</span>
+  <span class="cm"># show / edit / update / destroy の前に、URL の :id のユーザーを探しておく</span>
+  before_action <span class="str">:set_user</span>, only: <span class="str">%i[ show edit update destroy ]</span>
+
+  <span class="kw">def</span> <span class="fn">index</span>
+    @users = <span class="cl">User</span>.order(<span class="str">:id</span>)
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">show</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">edit</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">update</span>
+    <span class="kw">if</span> @user.update(user_params)
+      redirect_to @user, notice: <span class="str">"プロフィールを更新しました。"</span>
+    <span class="kw">else</span>
+      <span class="cm"># 保存に失敗したら、編集画面をもう一度表示する（422 を返す。ステップ5）</span>
+      render <span class="str">:edit</span>, status: <span class="str">:unprocessable_content</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">destroy</span>
+    @user.destroy!
+    redirect_to users_path, notice: <span class="str">"ユーザーを削除しました。"</span>, status: <span class="str">:see_other</span>
+  <span class="kw">end</span>
+
+  <span class="kw">private</span>
+
+  <span class="kw">def</span> <span class="fn">set_user</span>
+    @user = <span class="cl">User</span>.find(params[<span class="str">:id</span>])
+  <span class="kw">end</span>
+
+  <span class="cm"># Strong Parameters：受け取ってよい項目は name だけ</span>
+  <span class="kw">def</span> <span class="fn">user_params</span>
+    params.expect(user: [ <span class="str">:name</span> ])
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<table class="tbl">
+<thead><tr><th>書き方</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>%i[ show edit … ]</code></td><td>シンボルの配列 <code>[:show, :edit, …]</code> を短く書く方法</td></tr>
+<tr><td><code>redirect_to @user</code></td><td>そのユーザーの詳細ページへ移動させる（<code>user_path(@user)</code> と同じ）</td></tr>
+<tr><td><code>render :edit</code></td><td>移動はせず、<code>edit.html.erb</code> をそのまま表示する。入力した内容とエラーが残る</td></tr>
+<tr><td><code>params.expect(user: [ :name ])</code></td><td>送られてきた <code>user</code> の中から <code>name</code> だけを取り出す（Strong Parameters）</td></tr>
+</tbody>
+</table>
+<div class="sd">ビューを3つ用意します。一覧（<code>index.html.erb</code>）は新規作成、詳細（<code>show.html.erb</code>）は第7章のものに編集ボタンを足し、編集（<code>edit.html.erb</code>）は新規作成です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/index.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "ユーザー一覧" %&gt;</span>
+&lt;h1 class=<span class="str">"mb-6 text-2xl font-bold"</span>&gt;ユーザー一覧&lt;/h1&gt;
+
+&lt;ul id=<span class="str">"users"</span> class=<span class="str">"divide-y divide-slate-200 rounded border border-slate-200 bg-white"</span>&gt;
+  <span class="kw">&lt;% @users.each do |user| %&gt;</span>
+    &lt;li class=<span class="str">"flex items-center justify-between px-4 py-3"</span>&gt;
+      <span class="kw">&lt;%= link_to user.name, user_path(user), class: "hover:underline" %&gt;</span>
+      <span class="kw">&lt;%= button_to "削除", user_path(user), method: :delete,
+            data: { turbo_confirm: "#{user.name} さんを削除しますか？" },
+            class: "rounded bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-500" %&gt;</span>
+    &lt;/li&gt;
+  <span class="kw">&lt;% end %&gt;</span>
+&lt;/ul&gt;</pre></div>
+<div class="sd"><code>data: { turbo_confirm: "…" }</code> を付けると、ボタンを押したときに確認のダイアログが出ます。誤って削除しないための工夫です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/show.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, @user.name %&gt;</span>
+&lt;h1 class=<span class="str">"mb-4 text-2xl font-bold"</span>&gt;<span class="kw">&lt;%= @user.name %&gt;</span>&lt;/h1&gt;
+&lt;p class=<span class="str">"mb-6 text-slate-600"</span>&gt;<span class="kw">&lt;%= @user.email %&gt;</span>&lt;/p&gt;
+
+<span class="kw">&lt;%= link_to "プロフィールを編集", edit_user_path(@user), class: "rounded bg-sky-600 px-4 py-2 text-white hover:bg-sky-500" %&gt;</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/edit.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "プロフィールの編集" %&gt;</span>
+&lt;h1 class=<span class="str">"mb-6 text-2xl font-bold"</span>&gt;プロフィールの編集&lt;/h1&gt;
+
+<span class="cm">&lt;%# model: @user を渡すと、送信先は PATCH /users/:id になる %&gt;</span>
+<span class="kw">&lt;%= form_with(model: @user) do |f| %&gt;</span>
+  <span class="cm">&lt;%# 保存に失敗したときのエラー一覧 %&gt;</span>
+  <span class="kw">&lt;% if @user.errors.any? %&gt;</span>
+    &lt;div class=<span class="str">"mb-6 rounded bg-red-100 px-4 py-3 text-red-800"</span>&gt;
+      &lt;p class=<span class="str">"font-bold"</span>&gt;<span class="kw">&lt;%= @user.errors.count %&gt;</span> 件のエラーがあります&lt;/p&gt;
+      &lt;ul class=<span class="str">"ml-5 list-disc"</span>&gt;
+        <span class="kw">&lt;% @user.errors.full_messages.each do |message| %&gt;</span>
+          &lt;li&gt;<span class="kw">&lt;%= message %&gt;</span>&lt;/li&gt;
+        <span class="kw">&lt;% end %&gt;</span>
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  <span class="kw">&lt;% end %&gt;</span>
+
+  &lt;div class=<span class="str">"mb-6"</span>&gt;
+    <span class="kw">&lt;%= f.label :name, "名前", class: "block text-sm font-bold" %&gt;</span>
+    <span class="kw">&lt;%= f.text_field :name, class: "mt-1 w-full rounded border px-3 py-2" %&gt;</span>
+  &lt;/div&gt;
+
+  <span class="kw">&lt;%= f.submit "更新する", class: "rounded bg-sky-600 px-5 py-2 text-white hover:bg-sky-500" %&gt;</span>
+<span class="kw">&lt;% end %&gt;</span></pre></div>
+<div class="sd">最後に、ヘッダーのログイン中の部分に「ユーザー一覧」のリンクを足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_header.html.erb（user_signed_in? の中）</span></div><pre>      <span class="kw">&lt;% if user_signed_in? %&gt;</span>
+        &lt;li&gt;<span class="kw">&lt;%= link_to "ユーザー一覧", users_path, class: "hover:underline" %&gt;</span>&lt;/li&gt;   <span class="cm">&lt;%# 追加 %&gt;</span>
+        &lt;li&gt;<span class="kw">&lt;%= link_to "マイページ", user_path(current_user), class: "hover:underline" %&gt;</span>&lt;/li&gt;
+        <span class="cm">&lt;%# （ログアウトのボタンはそのまま） %&gt;</span></pre></div>
+<div class="hint"><b>確認：</b>user1@example.com でログインし、ヘッダーの「ユーザー一覧」から51人が並ぶこと、自分のマイページから名前を編集できることを確かめましょう。</div>
+</div></div>
+
+<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="stitle">Turbo の 422 問題を体験する</div>
+<div class="sd">編集画面で名前を空にして「更新する」を押すと、「Name can't be blank」のエラーが表示されます。これは、コントローラの <code>render :edit, status: :unprocessable_content</code> の <b><code>status:</code> の部分</b>のおかげです。わざと外して、何が起きるか見てみましょう。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/users_controller.rb（実験。あとで戻す）</span></div><pre>    <span class="kw">else</span>
+      render <span class="str">:edit</span>   <span class="cm"># status: を外してみる</span>
+    <span class="kw">end</span></pre></div>
+<div class="sd">もう一度、名前を空にして送信します。<b>画面が何も変わりません</b>。エラーも出ず、ボタンを押しても反応がないように見えます。ブラウザの開発者ツールの「Console」タブを開くと、<code>Form responses must redirect to another location</code> という赤いメッセージが出ています。</div>
+<div class="sd"><b>なぜこうなるのか：</b>Rails 8 のアプリには <b>Turbo</b> が最初から入っています。Turbo は、フォームの送信やリンクの移動を、ページ全体を読み込み直さずに素早く行う仕組みです。その Turbo には、フォームを送信した後の返事について、次の決まりがあります。</div>
+<table class="tbl">
+<thead><tr><th>サーバーの返事</th><th>Turbo の動き</th></tr></thead>
+<tbody>
+<tr><td>別のページへのリダイレクト（成功時の <code>redirect_to</code>）</td><td>そのページに移動する</td></tr>
+<tr><td>422 などのエラーの番号付きで HTML を返す</td><td>「入力に問題があった」と判断し、返ってきた画面（エラー付きのフォーム）を表示する</td></tr>
+<tr><td>200（成功の番号）で HTML を返す</td><td>「成功したのに移動先がない」のでおかしいと判断し、<b>何もしない</b></td></tr>
+</tbody>
+</table>
+<div class="sd"><code>status:</code> を書かないと、Rails は成功の番号 200 を付けて返します。だから Turbo は画面を変えなかったのです。<b>422（Unprocessable Content＝内容を処理できなかった）</b>を付けることで、「入力に問題があったので、このフォームを表示して」と Turbo に伝えられます。確かめたら、<code>status: :unprocessable_content</code> を元に戻してください。</div>
+<div class="warn"><b>覚えておくこと：</b>フォームの保存に失敗して <code>render</code> するときは、必ず <code>status: :unprocessable_content</code> を付けます。scaffold が作るコードや Devise は最初から付けてくれていますが、自分で書くときは忘れがちです。古い記事では <code>:unprocessable_entity</code> と書かれていることもありますが、同じ 422 の古い呼び名です。</div>
+</div></div>
+
+<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="stitle">ページに分ける（kaminari）</div>
+<div class="sd">51人が1ページに並ぶと長すぎるので、25人ずつに分けます。コントローラの index に <code>.page(params[:page])</code> を足すだけです。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/users_controller.rb（index）</span></div><pre>  <span class="kw">def</span> <span class="fn">index</span>
+    <span class="cm"># URL の ?page=2 などの番号に合わせて、25人ずつ取り出す</span>
+    @users = <span class="cl">User</span>.order(<span class="str">:id</span>).page(params[<span class="str">:page</span>])
+  <span class="kw">end</span></pre></div>
+<div class="sd">一覧のビューの一番下に、ページを移るリンクを足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/index.html.erb（末尾に追加）</span></div><pre>&lt;div class=<span class="str">"mt-6"</span>&gt;<span class="kw">&lt;%= paginate @users %&gt;</span>&lt;/div&gt;</pre></div>
+<div class="sd"><code>paginate</code> が「1 2 3 Next › Last »」のリンクを作ります。<code>/users?page=2</code> を開くと、26人目からが表示されます。1ページの人数は、<code>bin/rails generate kaminari:config</code> で作られる設定ファイルの <code>default_per_page</code> で変えられます（標準は25）。</div>
+<div class="note"><b><code>order(:id)</code> を付ける理由：</b>並び順を指定しないと、データベースによっては取り出すたびに順番が変わることがあり、「1ページ目と2ページ目に同じ人が出る」といったことが起こりえます。ページに分けるときは、必ず並び順を決めておきます。</div>
+</div></div>
+
+<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="stitle">問題を確かめる：他人のプロフィールを書き換えられてしまう</div>
+<div class="sd">ここで、認可がないとどうなるかを確かめます。user1@example.com でログインしたまま、アドレス欄に <code>localhost:3000/users/3/edit</code> と<b>直接</b>入れてみてください。他人の編集画面が開き、名前を書き換えて保存できてしまいます。一覧の「削除」ボタンも、一般ユーザーなのに押せてしまいます。</div>
+<div class="err"><b>これが認可のない状態です。</b>ログイン（認証）はしているので Devise は通してしまいます。「この人にこの操作をさせてよいか」を判断する仕組みが、まだどこにもないからです。</div>
+</div></div>
+
+<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="stitle">admin を Strong Parameters に入れてはいけない理由</div>
+<div class="sd">ステップ4で、<code>user_params</code> の名簿には <code>:name</code> だけを書きました。もし「管理者が他人を管理者にできるように」と <code>:admin</code> を名簿に足すと、どうなるでしょうか。</div>
+<div class="sd">フォームに admin の入力欄がなくても、送信されるデータは利用者が自由に書き換えられます。ブラウザの開発者ツールでフォームの HTML に <code>&lt;input name="user[admin]" value="true"&gt;</code> を1行足して送れば、<b>一般ユーザーが自分を管理者にできてしまいます</b>。</div>
+<div class="flow">
+  <div class="fnode v">悪意のある送信<br><span>user[name]=太郎<br>user[admin]=true</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">Strong Parameters<br><span>名簿は name だけ</span></div>
+  <div class="farr">→</div>
+  <div class="fnode db">保存されるのは<br><span>name だけ（admin は捨てられる）</span></div>
+</div>
+<div class="sd">名簿に載っていない admin は、Strong Parameters の段階で捨てられます。仕様の <code>editable_by_form: false</code> は、このことを表しています。管理者を増やしたいときは、フォームではなくコンソールなどの管理用の手段を使います。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>user = <span class="cl">User</span>.find_by(email: <span class="str">"user1@example.com"</span>)
+user.admin?                 <span class="cm"># =&gt; false</span>
+user.update(admin: <span class="kw">true</span>)    <span class="cm"># コンソールなら変更できる（管理者だけが触れる場所）</span>
+user.admin?                 <span class="cm"># =&gt; true</span>
+user.update(admin: <span class="kw">false</span>)   <span class="cm"># 試したら元に戻しておく</span></pre></div>
+<div class="note">このことはステップ11で、「admin を送りつけても管理者にはなれない」テストとして確かめます。</div>
+</div></div>
+
+<div class="step"><div class="snum">9</div><div class="sbody">
+<div class="stitle">Pundit でポリシーを書く</div>
+<div class="sd">いよいよ認可です。User のポリシーを生成します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate pundit:policy user
+<span class="cm"># → create  app/policies/user_policy.rb</span>
+<span class="cm"># → create  spec/policies/user_policy_spec.rb</span></pre></div>
+<div class="sd">ステップ1の権限の表を、そのままメソッドにします。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/policies/user_policy.rb</span></div><pre><span class="kw">class</span> <span class="cl">UserPolicy</span> &lt; <span class="cl">ApplicationPolicy</span>
+  <span class="cm"># user   … ログインしている人（current_user）</span>
+  <span class="cm"># record … 操作の対象になるユーザー</span>
+
+  <span class="cm"># 一覧と詳細は、ログインしていれば誰でも見られる</span>
+  <span class="kw">def</span> <span class="fn">index?</span>
+    <span class="kw">true</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">show?</span>
+    <span class="kw">true</span>
+  <span class="kw">end</span>
+
+  <span class="cm"># 編集は、本人か管理者だけ</span>
+  <span class="kw">def</span> <span class="fn">update?</span>
+    user == record || user.admin?
+  <span class="kw">end</span>
+
+  <span class="cm"># 削除は管理者だけ。ただし自分自身は消せない</span>
+  <span class="kw">def</span> <span class="fn">destroy?</span>
+    user.admin? &amp;&amp; user != record
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>||</code> は「または」、<code>&amp;&amp;</code> は「かつ」、<code>!=</code> は「等しくない」です。<code>edit?</code> は書いていませんが、親クラスの <code>ApplicationPolicy</code> に「<code>edit?</code> は <code>update?</code> と同じ」と書かれているので、継承で受け継がれます（第4章の継承です）。生成されたファイルにあった <code>class Scope … end</code> の部分は、今回は使わないので消して構いません。</div>
+<div class="sd">次に、コントローラでポリシーを使えるようにします。<code>ApplicationController</code> に3か所足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/application_controller.rb</span></div><pre><span class="kw">class</span> <span class="cl">ApplicationController</span> &lt; <span class="cl">ActionController</span>::<span class="cl">Base</span>
+  <span class="cm"># 追加①：Pundit の authorize や policy を使えるようにする</span>
+  <span class="kw">include</span> <span class="cl">Pundit</span>::<span class="cl">Authorization</span>
+
+  allow_browser versions: <span class="str">:modern</span>
+  stale_when_importmap_changes
+
+  before_action <span class="str">:configure_permitted_parameters</span>, <span class="kw">if</span>: <span class="str">:devise_controller?</span>
+
+  <span class="cm"># 追加②：権限がない操作をされたら、user_not_authorized を呼ぶ</span>
+  rescue_from <span class="cl">Pundit</span>::<span class="cl">NotAuthorizedError</span>, with: <span class="str">:user_not_authorized</span>
+
+  <span class="kw">private</span>
+
+  <span class="cm"># 追加③：トップページに戻して、メッセージを出す</span>
+  <span class="kw">def</span> <span class="fn">user_not_authorized</span>
+    redirect_to root_path, alert: <span class="str">"その操作をする権限がありません。"</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">configure_permitted_parameters</span>
+    devise_parameter_sanitizer.permit(<span class="str">:sign_up</span>, keys: [ <span class="str">:name</span> ])
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">最後に、<code>UsersController</code> の各アクションの先頭に <code>authorize</code> を書きます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/users_controller.rb（各アクション）</span></div><pre>  <span class="kw">def</span> <span class="fn">index</span>
+    authorize <span class="cl">User</span>                  <span class="cm"># UserPolicy#index? に聞く</span>
+    @users = <span class="cl">User</span>.order(<span class="str">:id</span>).page(params[<span class="str">:page</span>])
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">show</span>
+    authorize @user                 <span class="cm"># UserPolicy#show? に聞く</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">edit</span>
+    authorize @user                 <span class="cm"># UserPolicy#edit? に聞く</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">update</span>
+    authorize @user                 <span class="cm"># UserPolicy#update? に聞く</span>
+    <span class="kw">if</span> @user.update(user_params)
+    <span class="cm"># （以下は変更なし）</span>
+
+  <span class="kw">def</span> <span class="fn">destroy</span>
+    authorize @user                 <span class="cm"># UserPolicy#destroy? に聞く</span>
+    @user.destroy!
+    <span class="cm"># （以下は変更なし）</span></pre></div>
+<div class="sd"><code>authorize @user</code> は、「今のアクション名に <code>?</code> を付けたメソッド」をポリシーに聞きます。update アクションの中なら <code>UserPolicy#update?</code> です。答えが false なら <code>Pundit::NotAuthorizedError</code> というエラーが起き、追加②の <code>rescue_from</code> がそれを受け止めて、トップページに戻します。<b>エラーが起きた時点で処理は止まるので、その下の保存や削除は実行されません。</b></div>
+<div class="flow">
+  <div class="fnode">PATCH /users/3<br><span>（太郎がログイン中）</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">authenticate_user!<br><span>認証：ログインしている？→ OK</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">authorize @user<br><span>認可：update? → 本人でも管理者でもない</span></div>
+  <div class="farr">→</div>
+  <div class="fnode v">NotAuthorizedError<br><span>保存せずトップへ戻す</span></div>
+</div>
+<div class="hint"><b>確認：</b>user1 でログインしたまま、もう一度 <code>localhost:3000/users/3/edit</code> を直接開いてください。トップページに戻され、「その操作をする権限がありません。」と表示されれば成功です。</div>
+</div></div>
+
+<div class="step"><div class="snum">10</div><div class="sbody">
+<div class="stitle">ビューでもポリシーを使う</div>
+<div class="sd">権限のない操作は止められるようになりましたが、画面には「プロフィールを編集」や「削除」のボタンが出たままです。押すと断られるボタンを見せるのは不親切なので、権限がある人にだけ表示します。ビューでは <code>policy(対象).メソッド名</code> で同じポリシーに聞けます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/show.html.erb（ボタンの部分）</span></div><pre><span class="kw">&lt;% if policy(@user).edit? %&gt;</span>
+  <span class="kw">&lt;%= link_to "プロフィールを編集", edit_user_path(@user), class: "rounded bg-sky-600 px-4 py-2 text-white hover:bg-sky-500" %&gt;</span>
+<span class="kw">&lt;% end %&gt;</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/index.html.erb（削除ボタンの部分）</span></div><pre>      <span class="kw">&lt;% if policy(user).destroy? %&gt;</span>
+        <span class="kw">&lt;%= button_to "削除", user_path(user), method: :delete,
+              data: { turbo_confirm: "#{user.name} さんを削除しますか？" },
+              class: "rounded bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-500" %&gt;</span>
+      <span class="kw">&lt;% end %&gt;</span></pre></div>
+<div class="sdd"><b>ビューは見た目、コントローラが本当の防御：</b>ビューでボタンを隠しても、ステップ7のように URL を直接入れたり、ボタンと同じリクエストを自分で作って送ったりすることはできます。<b>ボタンを隠すのは「親切」のため、コントローラの <code>authorize</code> が「防御」のため</b>です。ビューだけで隠して安心してはいけません。両方とも同じポリシーに聞いているので、ルールを変えるときはポリシーの1か所を直すだけで済みます。</div>
+<div class="hint"><b>確認：</b>① user1 でログインすると、他人のページに編集ボタンが出ず、一覧に削除ボタンが1つも出ない。② admin@example.com でログインし直すと、全員のページに編集ボタンが出て、一覧には自分以外の全員に削除ボタンが出る。③ 管理者で誰かを削除すると、確認のダイアログが出て、削除後に「ユーザーを削除しました。」と表示される。</div>
+</div></div>
+
+<div class="step"><div class="snum">11</div><div class="sbody">
+<div class="stitle">認可のテストを書く</div>
+<div class="sd">認可のテストで一番大事なのは、<b>画面のボタンを使わず、URL を直接たたかれる場面</b>を想定することです。まず、テストの中で Devise のログインと Pundit のテスト用の書き方を使えるようにします。<code>spec/rails_helper.rb</code> の <code>RSpec.configure do |config|</code> の行を探し、その上と下に足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/rails_helper.rb（抜粋）</span></div><pre><span class="kw">require</span> <span class="str">"pundit/rspec"</span>   <span class="cm"># 追加：ポリシーのテスト用の書き方（permit など）</span>
+
+<span class="cl">RSpec</span>.configure <span class="kw">do</span> |config|
+  <span class="cm"># 追加：リクエストスペックとシステムスペックで、sign_in user でログインできるようにする</span>
+  config.include <span class="cl">Devise</span>::<span class="cl">Test</span>::<span class="cl">IntegrationHelpers</span>, type: <span class="str">:request</span>
+  config.include <span class="cl">Devise</span>::<span class="cl">Test</span>::<span class="cl">IntegrationHelpers</span>, type: <span class="str">:system</span>
+
+  config.include <span class="cl">FactoryBot</span>::<span class="cl">Syntax</span>::<span class="cl">Methods</span>   <span class="cm"># （第3章で書いた行）</span>
+  <span class="cm"># （以下、生成された設定が続く）</span></pre></div>
+<div class="sd">FactoryBot の型に、管理者を作るための<b>トレイト</b>（型の変化形）を足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/factories/users.rb</span></div><pre><span class="cl">FactoryBot</span>.define <span class="kw">do</span>
+  factory <span class="str">:user</span> <span class="kw">do</span>
+    name { <span class="str">"太郎"</span> }
+    sequence(<span class="str">:email</span>) { |n| <span class="str">"user#{n}@example.com"</span> }
+    password { <span class="str">"password"</span> }
+
+    <span class="cm"># create(:user, :admin) と書くと管理者になる</span>
+    trait <span class="str">:admin</span> <span class="kw">do</span>
+      admin { <span class="kw">true</span> }
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><b>① ポリシーのテスト：</b>権限の表を、そのままテストにします。生成された <code>spec/policies/user_policy_spec.rb</code> を書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/policies/user_policy_spec.rb</span></div><pre><span class="kw">require</span> <span class="str">"rails_helper"</span>
+
+<span class="cl">RSpec</span>.describe <span class="cl">UserPolicy</span>, type: <span class="str">:policy</span> <span class="kw">do</span>
+  subject { described_class }   <span class="cm"># UserPolicy のこと</span>
+
+  let(<span class="str">:taro</span>)   { build(<span class="str">:user</span>) }
+  let(<span class="str">:hanako</span>) { build(<span class="str">:user</span>) }
+  let(<span class="str">:admin</span>)  { build(<span class="str">:user</span>, <span class="str">:admin</span>) }
+
+  permissions <span class="str">:update?</span>, <span class="str">:edit?</span> <span class="kw">do</span>
+    it <span class="str">"本人は編集できる"</span> <span class="kw">do</span>
+      expect(subject).to permit(taro, taro)          <span class="cm"># permit(ログインしている人, 対象)</span>
+    <span class="kw">end</span>
+
+    it <span class="str">"他人は編集できない"</span> <span class="kw">do</span>
+      expect(subject).not_to permit(taro, hanako)
+    <span class="kw">end</span>
+
+    it <span class="str">"管理者は誰でも編集できる"</span> <span class="kw">do</span>
+      expect(subject).to permit(admin, hanako)
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+
+  permissions <span class="str">:destroy?</span> <span class="kw">do</span>
+    it <span class="str">"一般ユーザーは削除できない"</span> <span class="kw">do</span>
+      expect(subject).not_to permit(taro, hanako)
+    <span class="kw">end</span>
+
+    it <span class="str">"管理者は他人を削除できる"</span> <span class="kw">do</span>
+      expect(subject).to permit(admin, hanako)
+    <span class="kw">end</span>
+
+    it <span class="str">"管理者でも自分自身は削除できない"</span> <span class="kw">do</span>
+      expect(subject).not_to permit(admin, admin)
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>let(:taro) { … }</code> は、テストの中で <code>taro</code> と書いたときに使うデータを決めておく書き方です。<code>build</code> なのでデータベースには保存しません（ポリシーの判断には保存が不要なため）。</div>
+<div class="sd"><b>② URL を直接たたくテスト：</b>画面を通さずにリクエストを送り、データが本当に守られているかを確かめます。<code>spec/requests/users_spec.rb</code> を新規作成します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/users_spec.rb</span></div><pre><span class="kw">require</span> <span class="str">"rails_helper"</span>
+
+<span class="cl">RSpec</span>.describe <span class="str">"ユーザー管理"</span>, type: <span class="str">:request</span> <span class="kw">do</span>
+  let(<span class="str">:taro</span>)   { create(<span class="str">:user</span>, name: <span class="str">"太郎"</span>) }
+  let(<span class="str">:hanako</span>) { create(<span class="str">:user</span>, name: <span class="str">"花子"</span>) }
+  let(<span class="str">:admin</span>)  { create(<span class="str">:user</span>, <span class="str">:admin</span>) }
+
+  describe <span class="str">"編集（PATCH /users/:id）"</span> <span class="kw">do</span>
+    it <span class="str">"ログインしていないと、ログイン画面へ移動させられる"</span> <span class="kw">do</span>
+      patch user_path(taro), params: { user: { name: <span class="str">"偽太郎"</span> } }
+      expect(response).to redirect_to new_user_session_path
+      expect(taro.reload.name).to eq <span class="str">"太郎"</span>       <span class="cm"># 変わっていないはず</span>
+    <span class="kw">end</span>
+
+    it <span class="str">"本人は自分の名前を変えられる"</span> <span class="kw">do</span>
+      sign_in taro                                  <span class="cm"># 太郎としてログインした状態にする</span>
+      patch user_path(taro), params: { user: { name: <span class="str">"たろう"</span> } }
+      expect(response).to redirect_to user_path(taro)
+      expect(taro.reload.name).to eq <span class="str">"たろう"</span>
+    <span class="kw">end</span>
+
+    it <span class="str">"他人の名前は変えられない（URL を直接たたいても）"</span> <span class="kw">do</span>
+      sign_in hanako
+      patch user_path(taro), params: { user: { name: <span class="str">"偽太郎"</span> } }
+      expect(response).to redirect_to root_path
+      expect(taro.reload.name).to eq <span class="str">"太郎"</span>
+    <span class="kw">end</span>
+
+    it <span class="str">"名前を空にすると 422 が返り、保存されない"</span> <span class="kw">do</span>
+      sign_in taro
+      patch user_path(taro), params: { user: { name: <span class="str">""</span> } }
+      expect(response).to have_http_status(<span class="str">:unprocessable_content</span>)
+      expect(taro.reload.name).to eq <span class="str">"太郎"</span>
+    <span class="kw">end</span>
+
+    it <span class="str">"admin を送りつけても、管理者にはなれない"</span> <span class="kw">do</span>
+      sign_in taro
+      patch user_path(taro), params: { user: { name: <span class="str">"太郎"</span>, admin: <span class="kw">true</span> } }
+      expect(taro.reload.admin?).to be <span class="kw">false</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+
+  describe <span class="str">"削除（DELETE /users/:id）"</span> <span class="kw">do</span>
+    it <span class="str">"一般ユーザーは削除できない"</span> <span class="kw">do</span>
+      sign_in hanako
+      taro                                          <span class="cm"># 先に太郎を作っておく</span>
+      expect {
+        delete user_path(taro)
+      }.not_to change(<span class="cl">User</span>, <span class="str">:count</span>)
+      expect(response).to redirect_to root_path
+    <span class="kw">end</span>
+
+    it <span class="str">"管理者は削除できる"</span> <span class="kw">do</span>
+      sign_in admin
+      taro
+      expect {
+        delete user_path(taro)
+      }.to change(<span class="cl">User</span>, <span class="str">:count</span>).by(<span class="nm">-1</span>)
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+
+  describe <span class="str">"一覧（GET /users）"</span> <span class="kw">do</span>
+    it <span class="str">"25人ずつページに分かれる"</span> <span class="kw">do</span>
+      create_list(<span class="str">:user</span>, <span class="nm">30</span>)                       <span class="cm"># 30人まとめて作る</span>
+      sign_in taro                                  <span class="cm"># これで合計31人</span>
+      get users_path
+      assert_select <span class="str">"#users li"</span>, count: <span class="nm">25</span>            <span class="cm"># 1ページ目は25人</span>
+      assert_select <span class="str">"a[href=?]"</span>, users_path(page: <span class="nm">2</span>)  <span class="cm"># 2ページ目へのリンクがある</span>
+      get users_path(page: <span class="nm">2</span>)
+      assert_select <span class="str">"#users li"</span>, count: <span class="nm">6</span>             <span class="cm"># 残りは6人</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>let</code> で決めたデータは、<b>テストの中で初めて名前を書いたときに</b>作られます。削除のテストで <code>taro</code> とだけ書いた行があるのは、<code>expect { }</code> の前に太郎を作っておくためです（そうしないと、<code>delete user_path(taro)</code> の中で太郎が作られて、人数の数え方がずれてしまいます）。</div>
+<div class="sd"><b>③ 画面のテスト：</b>ボタンの出し分けを Capybara で確かめます。<code>spec/system/users_spec.rb</code> を新規作成します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/system/users_spec.rb</span></div><pre><span class="kw">require</span> <span class="str">"rails_helper"</span>
+
+<span class="cl">RSpec</span>.describe <span class="str">"プロフィールの編集"</span>, type: <span class="str">:system</span> <span class="kw">do</span>
+  before <span class="kw">do</span>
+    driven_by(<span class="str">:rack_test</span>)
+  <span class="kw">end</span>
+
+  let(<span class="str">:taro</span>)   { create(<span class="str">:user</span>, name: <span class="str">"太郎"</span>) }
+  let(<span class="str">:hanako</span>) { create(<span class="str">:user</span>, name: <span class="str">"花子"</span>) }
+
+  it <span class="str">"自分のプロフィールを編集できる"</span> <span class="kw">do</span>
+    sign_in taro
+    visit user_path(taro)
+    click_link <span class="str">"プロフィールを編集"</span>
+    fill_in <span class="str">"名前"</span>, with: <span class="str">"たろう"</span>
+    click_button <span class="str">"更新する"</span>
+
+    expect(page).to have_content <span class="str">"プロフィールを更新しました。"</span>
+    expect(page).to have_selector <span class="str">"h1"</span>, text: <span class="str">"たろう"</span>
+  <span class="kw">end</span>
+
+  it <span class="str">"名前を空にすると、エラーが表示される"</span> <span class="kw">do</span>
+    sign_in taro
+    visit edit_user_path(taro)
+    fill_in <span class="str">"名前"</span>, with: <span class="str">""</span>
+    click_button <span class="str">"更新する"</span>
+
+    expect(page).to have_content <span class="str">"Name can't be blank"</span>
+  <span class="kw">end</span>
+
+  it <span class="str">"他人のページには編集ボタンが出ない"</span> <span class="kw">do</span>
+    sign_in taro
+    visit user_path(hanako)
+    expect(page).not_to have_link <span class="str">"プロフィールを編集"</span>
+  <span class="kw">end</span>
+
+  it <span class="str">"管理者には削除ボタンが出て、一般ユーザーには出ない"</span> <span class="kw">do</span>
+    hanako
+    sign_in taro
+    visit users_path
+    expect(page).not_to have_button <span class="str">"削除"</span>
+
+    sign_in create(<span class="str">:user</span>, <span class="str">:admin</span>)
+    visit users_path
+    expect(page).to have_button <span class="str">"削除"</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec
+<span class="cm"># → 36 examples, 0 failures</span></pre></div>
+<div class="pr"><div class="pr-h">ミニ練習 1（防御を外すとテストが気づく）</div>
+<p><code>users_controller.rb</code> の update の <code>authorize @user</code> の行の先頭に <code>#</code> を付けて、テストを実行しましょう。「他人の名前は変えられない（URL を直接たたいても）」が失敗するはずです。ビューの編集ボタンは隠れたままなので、<b>画面だけ見ていたら気づけない穴</b>を、テストが見つけてくれました。確かめたら元に戻します。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">12</div><div class="sbody">
+<div class="stitle">取り込んで push する</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+git commit -m <span class="str">"ユーザー一覧・編集・削除と、Pundit による認可を追加"</span>
+git switch main
+git merge user-management
+git push</pre></div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
+<div class="st">補足：ログイン後に元のページへ戻る</div>
+<p class="x">ログアウトした状態で <code>localhost:3000/users/1/edit</code> を開くと、ログイン画面に移動させられます。そこでログインすると、トップページではなく、<b>最初に開こうとしていた編集ページ</b>に戻ります。これは Devise が、<code>authenticate_user!</code> で止めたときの URL を覚えておいてくれるからです（「フレンドリーフォワーディング」と呼ばれます）。自分で作る場合は、止めたときの URL をセッションに保存し、ログイン後にそこへ移動させる処理が必要になります。</p>
+</div>
+
+<div class="section">
+<div class="st">つまずきポイント</div>
+<div class="err"><b>編集画面でエラーになるはずなのに、ボタンを押しても何も起きない</b><br><code>render :edit</code> に <code>status: :unprocessable_content</code> が付いていません（ステップ5）。</div>
+<div class="err"><b>「undefined method `page'」と出る</b><br>kaminari が読み込まれていません。<code>bundle install</code> のあと、サーバーを再起動したか確認してください。</div>
+<div class="err"><b>「undefined method `admin?'」と出る</b><br>admin の列を追加するマイグレーションを実行していません。<code>bin/rails db:migrate</code> を実行してください。</div>
+<div class="err"><b>「Pundit::NotAuthorizedError」の赤いエラー画面が出る</b><br><code>ApplicationController</code> の <code>rescue_from</code> を書き忘れています（ステップ9の追加②③）。</div>
+<div class="err"><b>「undefined method `authorize'」「undefined method `policy'」と出る</b><br><code>include Pundit::Authorization</code> を書き忘れています（ステップ9の追加①）。</div>
+<div class="err"><b>テストで「undefined method `sign_in'」「undefined method `permit'」と出る</b><br><code>spec/rails_helper.rb</code> の設定（<code>Devise::Test::IntegrationHelpers</code> と <code>require "pundit/rspec"</code>）が抜けています（ステップ11）。</div>
+<div class="err"><b><code>db:seed</code> を2回実行したら「Email has already been taken」で止まった</b><br><code>User.create!</code> で書いていると、2回目は同じメールアドレスで作ろうとして失敗します。ステップ3のとおり <code>find_or_create_by!</code> を使ってください。</div>
+</div>
+
+<div class="section">
+<div class="st">まとめの練習</div>
+<div class="pr"><div class="pr-h">ミニ練習 2（仕様の変更を最後まで通す）</div>
+<p>「一覧は管理者だけが見られる」に仕様が変わったとします。① <code>user_permissions.yml</code> の index を <code>{ 本人: ×, 他人: ×, 管理者: ○ }</code> に変える。② <code>UserPolicy#index?</code> を書き換える。③ ヘッダーの「ユーザー一覧」のリンクを、<code>policy(User).index?</code> のときだけ表示する。④ ポリシーのテストに index? のテストを足し、一覧のテストのログインユーザーを管理者に変えて、すべてのテストが通ることを確かめる。</p></div>
+<div class="pr"><div class="pr-h">ミニ練習 3</div>
+<p>ユーザーの詳細ページに、管理者のときだけ「管理者」という小さな印（<code>&lt;span class="rounded bg-amber-100 px-2 text-xs text-amber-800"&gt;管理者&lt;/span&gt;</code>）を名前の横に表示しましょう。<code>@user.admin?</code> が使えます。</p></div>
+</div>
+
+<div class="section">
+<div class="st">このカリキュラムで作ったもの</div>
+<p class="x">お疲れさまでした。これで全8章が終わりです。ゼロから作った sample_app には、次の機能がそろっています。</p>
+<table class="tbl">
+<thead><tr><th>機能</th><th>使った技術</th><th>章</th></tr></thead>
+<tbody>
+<tr><td>Docker で動く Rails の開発環境</td><td>Docker / Docker Compose</td><td>1</td></tr>
+<tr><td>静的ページ・共通レイアウト</td><td>ERB / パーシャル / Tailwind CSS</td><td>3・5</td></tr>
+<tr><td>ルールを持ったユーザーのデータ</td><td>Active Record / マイグレーション / バリデーション</td><td>6</td></tr>
+<tr><td>新規登録・ログイン・ログアウト</td><td>Devise / セッション / Cookie / bcrypt</td><td>7</td></tr>
+<tr><td>一覧・編集・削除と権限管理</td><td>Pundit / kaminari / Strong Parameters</td><td>8</td></tr>
+<tr><td>仕様と自動テスト</td><td>仕様 YAML / RSpec / FactoryBot / Capybara</td><td>2〜8</td></tr>
+</tbody>
+</table>
+<p class="x">そして何より、<b>仕様を書く → 実装する → テストで検算する</b> という進め方を、8章分くり返してきました。新しい機能を作るときも、同じ順で進めれば迷いません。</p>
+<div class="sdd"><b>次の一歩：</b>① 自分で新しいモデルを考えて、仕様 YAML から作ってみる（たとえば、第2章の Micropost を sample_app に作り直し、Pundit で「投稿の削除は本人だけ」を実装する）。② 画面を持たない API を作る（仕様は OpenAPI という形式で書きます）。③ 作ったアプリをインターネットに公開する（デプロイ）。困ったときは、付録A「困ったときは」を開いてください。</div>
+</div>
+
+<div class="section">
+<div class="st">完了チェックリスト</div>
+<ul class="ck">
+<li>認証と認可の違いを、太郎と花子の例で説明できる</li>
+<li>権限の表を仕様 YAML に書き、それをもとにポリシーを書いた</li>
+<li><code>form_with</code> で編集フォームを作り、入力エラーを表示できた</li>
+<li><code>status:</code> を外すと Turbo で画面が変わらないことを確かめ、422 が必要な理由を説明できる</li>
+<li>admin の列を追加し、Strong Parameters に含めない理由を説明できる</li>
+<li>Pundit の <code>authorize</code> で、URL を直接たたかれても他人の編集・削除を止められた</li>
+<li>ビューでは <code>policy(…)</code> でボタンを出し分け、「ビューは見た目、コントローラが本当の防御」を説明できる</li>
+<li>kaminari で一覧を25人ずつに分けた</li>
+<li>ポリシー・URL 直叩き・画面の3種類の認可テストを書き、すべて通った</li>
+</ul>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(7)">← 第7章へ</button><button class="nb" onclick="go(20)">付録Aへ →</button></div>
 </div>
 
