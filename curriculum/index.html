@@ -598,7 +598,7 @@ code .      <span class="cm"># このフォルダを VS Code で開く</span></p
 
 <div class="sd">2つのファイルを保存したら、環境を組み立てます（初回は数分かかります）。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose build</pre></div>
-<div class="sd"><b>ライブラリ（gem）の置き場所について：</b>Rails が使うライブラリは <code>bundle_cache</code> という保存領域に入ります。後の章で <code>Gemfile</code> にライブラリを追加したときは、<code>docker compose exec web bundle install</code> を実行してからサーバーを再起動します。</div>
+<div class="sd"><b>ライブラリ（gem）の置き場所について：</b>Rails が使うライブラリは <code>bundle_cache</code> という保存領域に入ります。後の章で <code>Gemfile</code> にライブラリを追加したときは、サーバーを止めてから <code>docker compose run --rm web bundle install</code> を実行し、もう一度起動します（第3章で実際に行います）。</div>
 </div></div>
 
 <div class="step"><div class="snum">4</div><div class="sbody">
@@ -1183,14 +1183,645 @@ cd ../sample_app          <span class="cm"># 第3章は sample_app で進める<
 </div>
 
 <div class="chapter" id="ch-3">
-<div class="ch-head"><div class="tag">Phase 1 — 基礎</div><div class="num">第 3 章</div><h2>静的ページとテスト入門</h2></div>
-<div class="todo"><b>この章は執筆中です。</b>scaffold に頼らず自分でコントローラとビューを作る。RSpec と FactoryBot を導入（Capybara は第7章で扱うと明記）。わざと壊してテストが赤くなる体験。SDD におけるテストの位置づけ（検算役）。</div>
+<div class="ch-head">
+  <div class="tag">Phase 1 — 基礎</div>
+  <div class="num">第 3 章</div>
+  <h2>静的ページとテスト入門</h2>
+  <p class="ch-sum">sample_app に戻り、About（このサイトについて）と Help（ヘルプ）のページを追加します。今回は scaffold に頼らず、<b>ルート・アクション・ビューの3つを自分の手で1つずつ書きます</b>。途中でわざとエラーを出し、エラーメッセージを手がかりに進む練習もします。後半では <b>RSpec</b> を導入し、「ページがちゃんと表示されるか」をコマンド1つで確かめられるようにします。</p>
+</div>
+
+<div class="goalbox">
+  <div class="gh">この章が終わると、できるようになること</div>
+  <ul>
+    <li>ルート・アクション・ビューの3つを書いて、新しいページを1枚追加できる</li>
+    <li>Routing Error などのエラー画面を読み、次に何を書けばよいか判断できる</li>
+    <li>ページごとに違うタイトル（ブラウザのタブに出る文字）を付けられる</li>
+    <li>RSpec でページの表示を確かめるテストを書き、実行できる</li>
+    <li>テストが失敗（赤）したときの表示を読み、原因の場所を探せる</li>
+    <li>Git のブランチを作って作業し、main に取り込める</li>
+  </ul>
+</div>
+
+<div class="pre">
+<div class="pre-h">この章の前に知っておきたいこと</div>
+<div class="pi">
+  <div class="t">ページを作る3点セット：ルート・アクション・ビュー</div>
+  <div class="d">Rails でページを1枚表示するには、3つの部品が必要です。<b>ルート</b>（<code>config/routes.rb</code>）は「この URL が来たら、このアクションに任せる」という対応表。<b>アクション</b>（コントローラの中のメソッド）は、そのページを表示する前にやる処理。<b>ビュー</b>（<code>app/views/</code> の中の <code>.html.erb</code>）は、表示する HTML そのものです。第2章の scaffold は、この3つを自動で作っていました。</div>
+  <span class="a">たとえるなら：お店の案内板（ルート）・担当の店員（アクション）・店員が渡すパンフレット（ビュー）</span>
+</div>
+<div class="pi">
+  <div class="t">自動テストとは</div>
+  <div class="d">「このページを開いたら、ちゃんと表示されるか」を、人の代わりにプログラムが確かめる仕組みです。ページが3枚ならブラウザで確かめても済みますが、50枚になったら、コードを変えるたびに全部開き直すのは無理です。テストを書いておけば、コマンド1つで全部を数秒で確かめられます。</div>
+  <span class="a">たとえるなら：計算ドリルの答え合わせ。答え（期待する結果）を先に用意しておけば、何回でも一瞬で採点できる</span>
+</div>
+<div class="pi">
+  <div class="t">RSpec（アールスペック）とは</div>
+  <div class="d">Ruby で自動テストを書くための道具（gem）です。「〇〇は、△△であるべき」という、英語の文章に近い形でテストを書けるのが特徴です。Rails の現場で最もよく使われています。</div>
+</div>
+<div class="pi">
+  <div class="t">FactoryBot（ファクトリーボット）とは</div>
+  <div class="d">テストで使うデータ（「テスト用のユーザー」など）を簡単に作るための道具です。あらかじめ「ユーザーの標準形」を1回書いておけば、テストの中で <code>create(:user)</code> と書くだけで、そのデータが何人分でも作れます。この章ではまだデータを扱わないので、<b>入れて設定するところまで</b>を行い、実際に使うのは第6章です。</div>
+  <span class="a">たとえるなら：クッキーの型。型を1つ作っておけば、同じ形のクッキーを何枚でも抜ける。一部だけ変えたい（チョコチップを足したい）ときも、型を元に少し変えるだけで済む</span>
+</div>
+<div class="pi">
+  <div class="t">Git のブランチとは</div>
+  <div class="d">作業用の「枝分かれ」です。main（本流）から枝を分けて作業すれば、途中でコードが壊れても main は無傷のままです。作業が終わったら、枝の変更を main に取り込みます（マージ）。チーム開発では、1つの作業ごとにブランチを切るのが基本です。</div>
+  <span class="a">たとえるなら：原本をコピーして、コピーの方に書き込む。うまくいったら原本に反映し、失敗したらコピーを捨てればいい</span>
+</div>
+<div class="note"><b>Capybara（カピバラ）について：</b>テストの道具にはもう1つ、ブラウザ操作を自動化する Capybara があります。こちらはフォームの入力やボタンのクリックを試す場面で必要になるので、<b>第7章</b>で導入します。</div>
+</div>
+
+<div class="section">
+<div class="st">完成イメージ</div>
+<p class="x">この章を終えると、3つのページがそれぞれのタイトル付きで表示され、テストがすべて成功する状態になります。</p>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000/about　｜　タブ：About | Sample App</div></div>
+  <div class="mock-body">
+    <div style="font-size:20px;font-weight:700;margin-bottom:8px;color:var(--g900)">About</div>
+    <div style="font-size:13px;color:var(--g600)">Sample App は、Ruby on Rails の学習用に作っているアプリです。</div>
+  </div>
+</div>
+<div class="mock-cap">▲ ブラウザのタブにページごとのタイトルが出る</div>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>静的ページ
+  Home ページ
+    表示でき、タイトルが正しい
+  About ページ
+    表示でき、タイトルが正しい
+  Help ページ
+    表示でき、タイトルが正しい
+
+Finished in 0.25 seconds (files took 1.22 seconds to load)
+<span class="str">3 examples, 0 failures</span></pre></div>
+<div class="mock-cap">▲ テストの実行結果。「0 failures」（失敗0件）が目標</div>
+</div>
+
+<div class="section">
+<div class="st">実装ステップ</div>
+<div class="steps">
+
+<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="stitle">sample_app を起動し、作業用ブランチを作る</div>
+<div class="sd">第2章の最後で sample_app のフォルダに戻っているはずです。<code>pwd</code> で確かめてから、サーバーを起動します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>pwd                  <span class="cm"># → …/sample_app になっていること</span>
+docker compose up</pre></div>
+<div class="sd">別のターミナルで、この章の作業用のブランチを作ります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch -c static-pages   <span class="cm"># static-pages という枝を作って、そこに移る</span>
+git branch                   <span class="cm"># ブランチの一覧。今いる枝に * が付く</span>
+<span class="cm"># →   main</span>
+<span class="cm"># → * static-pages</span></pre></div>
+<div class="note"><b>Git のコマンドはホストで打ちます。</b>Git は自分の PC に入っているので、<code>docker compose exec</code> は付けません。「Rails のコマンドはコンテナ内、Git のコマンドはホスト」と覚えておきましょう。</div>
+</div></div>
+
+<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="stitle">仕様を書く：どんなページを作るか</div>
+<div class="sd">今回はデータ（モデル）を作らないので、ページの一覧を仕様にします。<code>docs/specs/pages.yml</code> を作ります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/pages.yml</span></div><pre><span class="cm"># 静的ページ（中身が固定のページ）の一覧</span>
+<span class="fn">pages:</span>
+  - name: Home
+    path: /                        <span class="cm"># トップページ</span>
+    title: Home | Sample App       <span class="cm"># ブラウザのタブに出る文字</span>
+  - name: About
+    path: /about
+    title: About | Sample App
+  - name: Help
+    path: /help
+    title: Help | Sample App</pre></div>
+<div class="sd"><code>-</code>（ハイフン）で始まる行は「リストの1項目」という意味です。ページが3つ並んでいます。この仕様が、このあと書くコードとテストの両方の「正解」になります。</div>
+</div></div>
+
+<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="stitle">About ページを手で作る（エラーを道しるべにする）</div>
+<div class="sd">まだ何も書いていない状態で、ブラウザで <code>http://localhost:3000/about</code> を開いてみてください。赤いエラー画面が出ます。<b>エラー画面は「次に何をすればいいか」を教えてくれる案内板</b>です。読みながら1つずつ解決していきます。</div>
+
+<div class="err"><b>エラー①：Routing Error — No route matches [GET] "/about"</b><br>「<code>GET /about</code> に対応するルートがない」という意味です。ルートの対応表に1行足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/routes.rb</span></div><pre><span class="cl">Rails</span>.application.routes.draw <span class="kw">do</span>
+  root <span class="str">"static_pages#home"</span>
+  get <span class="str">"/about"</span>, to: <span class="str">"static_pages#about"</span>   <span class="cm"># 追加：/about は static_pages の about アクションへ</span>
+  <span class="cm"># （自動生成された他の行はそのまま残す）</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">第1章で自動追加された <code>get "static_pages/home"</code> の行は、<code>root</code> と同じページを指しているので、ここで消しておきましょう。書き方は <code>get "URL", to: "コントローラ名#アクション名"</code> です。保存してブラウザを再読み込みすると、エラーが変わります。</div>
+
+<div class="err"><b>エラー②：Unknown action — The action 'about' could not be found for StaticPagesController</b><br>「ルートは見つかったが、StaticPagesController に about というアクションがない」という意味です。コントローラにアクションを足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/static_pages_controller.rb</span></div><pre><span class="kw">class</span> <span class="cl">StaticPagesController</span> &lt; <span class="cl">ApplicationController</span>
+  <span class="kw">def</span> <span class="fn">home</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">about</span>   <span class="cm"># 追加：中身は空でよい（表示するだけなので）</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">中身が空でよいのは、Rails が「アクションの処理が終わったら、同じ名前のビューを自動で表示する」という決まりで動くからです。もう一度再読み込みすると、エラーがまた変わります。</div>
+
+<div class="err"><b>エラー③：No view template for interactive request — StaticPagesController#about is missing a template</b><br>「about アクションは動いたが、表示するビュー（テンプレート）がない」という意味です。エラー画面の続きには「<code>app/views/static_pages/about.html.erb</code> というファイルがあるはずです」と、置くべきファイル名まで書かれています。</div>
+<div class="sd">VS Code で <code>app/views/static_pages/</code> フォルダに <code>about.html.erb</code> を新規作成します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre>&lt;h1&gt;About&lt;/h1&gt;
+&lt;p&gt;Sample App は、Ruby on Rails の学習用に作っているアプリです。&lt;/p&gt;</pre></div>
+<div class="hint"><b>確認：</b>再読み込みして「About」の見出しが出れば完成です。エラー → ルート → エラー → アクション → エラー → ビュー、と<b>エラーが毎回「次に足りないもの」を教えてくれた</b>ことに注目してください。エラーの読み方の全般は付録A「困ったときは」にまとめています。</div>
+<div class="flow">
+  <div class="fnode">GET /about</div>
+  <div class="farr">→</div>
+  <div class="fnode">ルート<br><span>routes.rb の get "/about"</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">アクション<br><span>StaticPagesController#about</span></div>
+  <div class="farr">→</div>
+  <div class="fnode v">ビュー<br><span>static_pages/about.html.erb</span></div>
+</div>
+<div class="pr"><div class="pr-h">ミニ練習 1</div>
+<p>同じ手順で Help ページを作りましょう。仕様（<code>pages.yml</code>）では path が <code>/help</code> です。ルート・アクション・ビューの3つを書き、<code>http://localhost:3000/help</code> で「Help」の見出しが出れば成功です。途中でエラー画面が出たら、どの段階のエラーかを読み取ってから次を書いてください。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="stitle">ページごとにタイトルを付ける</div>
+<div class="sd">ブラウザのタブを見ると、どのページも同じ「Sample App」になっています。仕様では「About | Sample App」のように、ページ名を先頭に付けることになっています。</div>
+<div class="sd">まず、全ページ共通の外枠である<b>レイアウト</b>ファイルを開きます。<code>&lt;title&gt;&lt;%= content_for(:title) || "Sample App" %&gt;&lt;/title&gt;</code> という行があるので、これを下のように書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/application.html.erb（抜粋）</span></div><pre>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;title&gt;<span class="kw">&lt;%= content_for(:title) %&gt;</span> | Sample App&lt;/title&gt;
+    <span class="cm">&lt;%# （meta タグなどが続く） %&gt;</span>
+  &lt;/head&gt;
+  &lt;body&gt;
+    <span class="kw">&lt;%= yield %&gt;</span>   <span class="cm">&lt;%# ← ここに各ページのビューの中身が差し込まれる %&gt;</span>
+  &lt;/body&gt;
+&lt;/html&gt;</pre></div>
+<div class="sd">レイアウトは、全ページに共通する HTML の外枠です。<code>&lt;%= yield %&gt;</code> の場所に、<code>about.html.erb</code> などのビューの中身が差し込まれて、1枚の HTML になります。だからビューには <code>&lt;html&gt;</code> や <code>&lt;head&gt;</code> を書かなくてよいのです（レイアウトは第5章で詳しく扱います）。</div>
+<div class="sd"><code>content_for(:title)</code> は「各ページが <code>:title</code> という名前で預けた文字を取り出す」という意味です。各ビューの先頭で、タイトルを預けます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "About" %&gt;</span>   <span class="cm">&lt;%# :title という名前で "About" を預ける %&gt;</span>
+&lt;h1&gt;About&lt;/h1&gt;
+&lt;p&gt;Sample App は、Ruby on Rails の学習用に作っているアプリです。&lt;/p&gt;</pre></div>
+<div class="sd"><code>home.html.erb</code> の先頭にも <code>&lt;% content_for :title, "Home" %&gt;</code>、<code>help.html.erb</code> には <code>"Help"</code> を同じように書き足してください。</div>
+<div class="sd">ここで使っている <code>&lt;% %&gt;</code> には <code>=</code> が付いていません。預けるだけで、その場所には何も表示しないからです。一方、レイアウトの <code>&lt;%= content_for(:title) %&gt;</code> は取り出した文字を表示したいので <code>=</code> 付きです（第2章のおさらい）。</div>
+<div class="hint"><b>確認：</b>3つのページを開き、ブラウザのタブがそれぞれ「Home | Sample App」「About | Sample App」「Help | Sample App」になっていれば成功です。</div>
+</div></div>
+
+<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="stitle">RSpec と FactoryBot を入れる</div>
+<div class="sd">ここからテストの準備です。テストの道具は gem として追加します。<b>まずサーバーのターミナルで <code>Ctrl + C</code> を押してサーバーを止めてください。</b>gem を追加している最中にサーバーが再起動すると、「gem が見つからない」エラーで起動できなくなるためです。</div>
+<div class="sd"><code>Gemfile</code> の一番下に、次の4行を追加します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">Gemfile（末尾に追加）</span></div><pre><span class="cm"># 開発中とテストのときだけ使う gem</span>
+group <span class="str">:development</span>, <span class="str">:test</span> <span class="kw">do</span>
+  gem <span class="str">"rspec-rails"</span>         <span class="cm"># テストを書く・実行する道具</span>
+  gem <span class="str">"factory_bot_rails"</span>   <span class="cm"># テスト用のデータを作る道具</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>group :development, :test do 〜 end</code> で囲むと、「開発中とテストのときだけ使う」という意味になります。本番で公開するアプリには入りません。保存したら、gem をインストールして、RSpec の設定ファイルを作ります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bundle install                   <span class="cm"># Gemfile の gem をインストール</span>
+<span class="cm"># → Installing rspec-rails …／Installing factory_bot_rails …</span>
+<span class="cm"># → Bundle complete!</span>
+docker compose run --rm web bin/rails generate rspec:install  <span class="cm"># RSpec の設定ファイルを作る</span>
+<span class="cm"># → create  .rspec</span>
+<span class="cm"># → create  spec/spec_helper.rb</span>
+<span class="cm"># → create  spec/rails_helper.rb</span></pre></div>
+<div class="note"><b>なぜ <code>exec</code> ではなく <code>run --rm</code>？：</b><code>exec</code> は「動いているコンテナの中で実行する」なので、サーバーを止めている今は使えません。<code>run --rm</code> は「一時的にコンテナを立ち上げて実行し、終わったら捨てる」ので、サーバーが止まっていても使えます。インストールした gem はライブラリ用の保存領域（<code>bundle_cache</code>）に残るので、捨てても消えません。</div>
+<div class="sd">続いて、2つの設定を書き足します。1つ目は、テスト結果を読みやすい形で表示する設定です。<code>.rspec</code> ファイル（先頭が <code>.</code> のファイル）に1行足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">text</span><span class="cwhere w-edit">エディタ</span><span class="cfile">.rspec</span></div><pre>--require spec_helper
+--format documentation</pre></div>
+<div class="sd">2つ目は、FactoryBot をテストの中で短く書けるようにする設定です。<code>spec/rails_helper.rb</code> の <code>RSpec.configure do |config|</code> の行のすぐ下に追加します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/rails_helper.rb（抜粋）</span></div><pre><span class="cl">RSpec</span>.configure <span class="kw">do</span> |config|
+  <span class="cm"># FactoryBot の create や build を、FactoryBot. を付けずに呼べるようにする</span>
+  config.include <span class="cl">FactoryBot</span>::<span class="cl">Syntax</span>::<span class="cl">Methods</span>
+
+  <span class="cm"># （以下、生成された設定が続く）</span></pre></div>
+<div class="sd">最後にサーバーを起動し直します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose up</pre></div>
+</div></div>
+
+<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="stitle">最初のテストを書いて実行する</div>
+<div class="sd">仕様（<code>pages.yml</code>）に書いた「このパスを開くと、このタイトルで表示される」を、テストとして書きます。<code>spec</code> フォルダの中に <code>requests</code> フォルダを作り、<code>static_pages_spec.rb</code> を新規作成します。テストのファイル名は必ず <code>_spec.rb</code> で終わらせます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/static_pages_spec.rb</span></div><pre><span class="kw">require</span> <span class="str">"rails_helper"</span>   <span class="cm"># RSpec の設定を読み込む（毎回先頭に書く）</span>
+
+<span class="cm"># describe：何についてのテストか（見出し）</span>
+<span class="cl">RSpec</span>.describe <span class="str">"静的ページ"</span>, type: <span class="str">:request</span> <span class="kw">do</span>
+  describe <span class="str">"Home ページ"</span> <span class="kw">do</span>
+    <span class="cm"># it：確かめたいこと1つ分</span>
+    it <span class="str">"表示でき、タイトルが正しい"</span> <span class="kw">do</span>
+      get <span class="str">"/"</span>                                         <span class="cm"># ① / を開く</span>
+      expect(response).to have_http_status(<span class="str">:ok</span>)         <span class="cm"># ② 正常に表示された（200 OK）はず</span>
+      expect(response.body).to include(<span class="str">"&lt;title&gt;Home | Sample App&lt;/title&gt;"</span>)  <span class="cm"># ③ タイトルが仕様どおりのはず</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+
+  describe <span class="str">"About ページ"</span> <span class="kw">do</span>
+    it <span class="str">"表示でき、タイトルが正しい"</span> <span class="kw">do</span>
+      get <span class="str">"/about"</span>
+      expect(response).to have_http_status(<span class="str">:ok</span>)
+      expect(response.body).to include(<span class="str">"&lt;title&gt;About | Sample App&lt;/title&gt;"</span>)
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<table class="tbl">
+<thead><tr><th>書き方</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>describe "〇〇" do 〜 end</code></td><td>テストのまとまりに見出しを付ける。入れ子にできる</td></tr>
+<tr><td><code>it "〇〇" do 〜 end</code></td><td>確かめたいこと1つ分。結果に1行ずつ表示される</td></tr>
+<tr><td><code>get "/about"</code></td><td>ブラウザの代わりに、その URL へ GET リクエストを送る</td></tr>
+<tr><td><code>expect(A).to B</code></td><td>「A は B であるはず」。違っていたらテスト失敗</td></tr>
+<tr><td><code>have_http_status(:ok)</code></td><td>正常に表示された（ステータスコード 200）</td></tr>
+<tr><td><code>include("…")</code></td><td>中にその文字列が含まれている</td></tr>
+</tbody>
+</table>
+<div class="sd"><code>type: :request</code> は「リクエストスペック」という種類のテストであることを表します。URL にリクエストを送って、返ってきた結果を確かめるテストです。実行してみましょう。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec</pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>静的ページ
+  Home ページ
+    表示でき、タイトルが正しい
+  About ページ
+    表示でき、タイトルが正しい
+
+Finished in 0.12 seconds (files took 0.85 seconds to load)
+<span class="str">2 examples, 0 failures</span></pre></div>
+<div class="sd"><code>2 examples, 0 failures</code> は「確かめたこと2件、失敗0件」という意味です。結果は緑色で表示されます。テストの世界では、成功を<b>緑（グリーン）</b>、失敗を<b>赤（レッド）</b>と呼びます。</div>
+<div class="pr"><div class="pr-h">ミニ練習 2</div>
+<p>Help ページのテストを、About と同じ形で <code>describe "Help ページ"</code> として書き足しましょう。実行して <code>3 examples, 0 failures</code> になれば成功です。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="stitle">わざと壊して、赤を見る</div>
+<div class="sd">テストが本当に役に立つのは、<b>何かが壊れたとき</b>です。わざと壊して、テストが気づいてくれるか試します。<code>about.html.erb</code> のタイトルを、うっかり小文字にしてしまったことにします。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "about" %&gt;</span>   <span class="cm">&lt;%# わざと間違える：About → about %&gt;</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec</pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>Failures:
+
+  1) 静的ページ About ページ 表示でき、タイトルが正しい
+     Failure/Error: expect(response.body).to include(<span class="str">"&lt;title&gt;About | Sample App&lt;/title&gt;"</span>)
+
+       expected "…&lt;title&gt;about | Sample App&lt;/title&gt;…" to include "&lt;title&gt;About | Sample App&lt;/title&gt;"
+     # ./spec/requests/static_pages_spec.rb:16
+
+<span class="nm">3 examples, 1 failure</span></pre></div>
+<div class="sd">赤い結果の読み方は次のとおりです。</div>
+<table class="tbl">
+<thead><tr><th>表示</th><th>読み取れること</th></tr></thead>
+<tbody>
+<tr><td><code>1) 静的ページ About ページ …</code></td><td>どのテストが失敗したか（describe と it の文章がつながって表示される）</td></tr>
+<tr><td><code>Failure/Error: expect(…)</code></td><td>どの「はず」が外れたか</td></tr>
+<tr><td><code>expected "…about…" to include "…About…"</code></td><td>実際の結果（expected の直後）と、期待していた結果（include の後）。見比べると違いが分かる</td></tr>
+<tr><td><code># ./spec/…_spec.rb:16</code></td><td>失敗したテストが書かれているファイルと行番号</td></tr>
+</tbody>
+</table>
+<div class="sd">タイトルを <code>"About"</code> に戻して、もう一度実行してください。<code>0 failures</code> に戻れば OK です。</div>
+<div class="sdd"><b>SDD におけるテストの位置づけ：</b>本カリキュラムでは、仕様（<code>pages.yml</code>）が<b>設計図</b>、テストが<b>検算</b>です。設計図どおりに作れているかを、テストが何度でも自動で確かめてくれます。今回のように誰かがうっかりタイトルを変えても、テストを実行すれば仕様からずれたことにすぐ気づけます。テストは全部を網羅しなくて構いません。「ここが壊れたら困る」という要所を押さえることを優先します。</div>
+<div class="pr"><div class="pr-h">ミニ練習 3</div>
+<p><code>config/routes.rb</code> の <code>get "/about", …</code> の行の先頭に <code>#</code> を付けて無効にし、テストを実行してみましょう。今度はどんなメッセージで失敗するでしょうか（ヒント：<code>404</code> は「ページが見つからない」という意味のステータスコードです）。確かめたら <code>#</code> を外して元に戻します。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="stitle">ブランチを main に取り込み、push する</div>
+<div class="sd">作業ブランチでの変更を記録し、main に取り込みます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git status                         <span class="cm"># 変更したファイルの一覧を確認</span>
+git add .
+git commit -m <span class="str">"静的ページ（About / Help）と RSpec を追加"</span>
+git switch main                    <span class="cm"># 本流に戻る</span>
+git merge static-pages             <span class="cm"># static-pages の変更を main に取り込む</span>
+git push                           <span class="cm"># GitHub へ送信</span></pre></div>
+<div class="sd"><code>git switch main</code> した直後は、エディタから About ページのファイルが消えたように見えます。main にはまだ取り込んでいないからです。<code>git merge</code> の後に戻ってきます。</div>
+<div class="hint"><b>確認：</b>GitHub の sample_app のページで、<code>spec</code> フォルダや <code>about.html.erb</code> が見えれば完了です。取り込みが終わったブランチは <code>git branch -d static-pages</code> で消して構いません。</div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
+<div class="st">つまずきポイント</div>
+<div class="err"><b>Gemfile を変えたあと、サーバーが起動しない（Could not find gem 'rspec-rails' in locally installed gems）</b><br>gem のインストール前にサーバーが起動しようとしています。<code>Ctrl + C</code> でいったん止め、<code>docker compose run --rm web bundle install</code> を実行してから <code>docker compose up</code> し直してください。</div>
+<div class="err"><b>「service "web" is not running」と出る</b><br><code>docker compose exec</code> は、サーバーが動いているときにしか使えません。サーバーを起動するか、<code>exec</code> の代わりに <code>run --rm</code> を使ってください。</div>
+<div class="err"><b>「rspec: command not found」「bundle: command not found」と出る</b><br>ホスト（自分の PC）で直接 <code>rspec</code> や <code>bundle</code> を打っています。Ruby はコンテナの中にしかないので、<code>docker compose exec web bundle exec rspec</code> の形で実行してください。</div>
+<div class="err"><b>テストの結果が「0 examples, 0 failures」になる</b><br>テストが1件も見つかっていません。ファイル名が <code>_spec.rb</code> で終わっているか、<code>spec/</code> フォルダの中にあるかを確認してください。</div>
+<div class="err"><b>タイトルのテストだけが失敗する</b><br>テストの期待値と実際のタイトルを1文字ずつ見比べてください。半角と全角の <code>|</code>、前後のスペース、大文字と小文字の違いがよくある原因です。</div>
+</div>
+
+<div class="section">
+<div class="st">まとめの練習</div>
+<div class="pr"><div class="pr-h">ミニ練習 4（仕様 → 実装 → 検算の一周）</div>
+<p>Contact（お問い合わせ）ページを追加しましょう。① <code>pages.yml</code> に path <code>/contact</code>、title <code>Contact | Sample App</code> の項目を足す。② 先にテストを書き足して実行し、赤（失敗）になることを確かめる。③ ルート・アクション・ビューを書き、テストが緑になるまで進める。④ ブラウザでも表示とタブのタイトルを確かめる。</p></div>
+</div>
+
+<div class="section">
+<div class="st">完了チェックリスト</div>
+<ul class="ck">
+<li>ルート・アクション・ビューを自分で書いて、About と Help のページを作った</li>
+<li>Routing Error → Unknown action → テンプレートがない、の3つのエラーの意味が分かる</li>
+<li>各ページのブラウザのタブに、仕様どおりのタイトルが出る</li>
+<li>レイアウトの <code>yield</code> にビューの中身が差し込まれる仕組みを説明できる</li>
+<li><code>docker compose exec web bundle exec rspec</code> でテストを実行し、0 failures になった</li>
+<li>わざと壊してテストが赤になることを確かめ、失敗の表示から原因の場所を探せた</li>
+<li>ブランチで作業し、main にマージして push した</li>
+</ul>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(2)">← 第2章へ</button><button class="nb" onclick="go(4)">第4章へ →</button></div>
 </div>
 
 <div class="chapter" id="ch-4">
-<div class="ch-head"><div class="tag">Phase 1 — 基礎</div><div class="num">第 4 章</div><h2>Rails 風味の Ruby</h2></div>
-<div class="todo"><b>この章は執筆中です。</b>冒頭で「なぜ4章で文法か」の位置づけを説明。データの入れ物4種、式展開、each とブロック、条件分岐と nil、クラスと継承（空の user.rb で DB 操作ができる理由の回収）、Rails でよく見る書き方。</div>
+<div class="ch-head">
+  <div class="tag">Phase 1 — 基礎</div>
+  <div class="num">第 4 章</div>
+  <h2>Rails 風味の Ruby</h2>
+  <p class="ch-sum">第1〜3章で、すでにたくさんの Ruby のコードを書き写してきました。<code>@users.each do |user|</code>、<code>resources :users</code>、<code>validates :content, presence: true</code> など、意味をなんとなくで済ませていた部分を、この章でまとめて種明かしします。この章で作るものはありません。<b>Rails コンソールに1行ずつ打ち込んで、結果を見ながら覚える回</b>です。</p>
+</div>
+
+<div class="hint"><b>なぜ文法の章が4章なのか：</b>多くの入門書は、最初に文法をまとめて学んでからアプリを作ります。このカリキュラムは逆で、先に1〜3章でアプリを動かし、「このコードは何だったのか」という疑問を持った状態で文法に入ります。実物を見たあとに説明を読む方が、「あれのことか」とつながって定着が速いからです。この章の例の多くは、これまでに書いたコードと結び付けて説明します。</div>
+
+<div class="goalbox">
+  <div class="gh">この章が終わると、できるようになること</div>
+  <ul>
+    <li>文字列・配列・ハッシュ・シンボルの4つを見分け、使い分けられる</li>
+    <li>式展開（<code>#{}</code>）がダブルクォートの中でしか効かないことを説明できる</li>
+    <li><code>each</code> とブロックで、配列の中身を1つずつ処理できる</li>
+    <li>Ruby で「偽」として扱われるのは <code>false</code> と <code>nil</code> だけだと説明できる</li>
+    <li>クラスを定義し、継承を使って機能を受け継げる</li>
+    <li>中身が空の <code>user.rb</code> でデータベースを操作できる理由を、継承で説明できる</li>
+    <li><code>&amp;.</code>・<code>||=</code>・<code>?</code> や <code>!</code> で終わるメソッドを読める</li>
+  </ul>
+</div>
+
+<div class="pre">
+<div class="pre-h">この章の前に知っておきたいこと</div>
+<div class="pi">
+  <div class="t">オブジェクトとメソッドとは</div>
+  <div class="d">Ruby では、文字列も数字も配列も、すべて<b>オブジェクト</b>（「もの」）です。オブジェクトには、それぞれできること（<b>メソッド</b>）が備わっていて、<code>オブジェクト.メソッド名</code> の形で呼び出します。たとえば <code>"hello".upcase</code> は「文字列 hello に、大文字にしてと頼む」という意味で、結果は <code>"HELLO"</code> です。</div>
+  <span class="a">たとえるなら：家電とボタン。電子レンジ（オブジェクト）には「温める」ボタン（メソッド）があり、炊飯器には「炊く」ボタンがある。ものによって押せるボタンが違う</span>
+</div>
+<div class="pi">
+  <div class="t">戻り値とは</div>
+  <div class="d">メソッドを呼んだ結果として返ってくる値です。<code>"hello".length</code> の戻り値は <code>5</code> です。Rails コンソールでは、打った行の戻り値が <code>=&gt;</code> の後ろに表示されます。</div>
+</div>
+<div class="pi">
+  <div class="t">nil（ニル）とは</div>
+  <div class="d">「何もない」ことを表す特別な値です。ハッシュに存在しないキーを指定したときや、まだ何も入れていない変数などに出てきます。Rails で一番よく見るエラー「undefined method `xxx' for nil」は、<b>nil に対してメソッドを呼んでしまった</b>ときに起きます。</div>
+</div>
+</div>
+
+<div class="section">
+<div class="st">この章の進め方</div>
+<p class="x">sample_app のサーバーを起動しておき、別のターミナルで Rails コンソールを開きます。この章のコードブロックは、すべてコンソールに1行ずつ打ち込んで試すものです。</p>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose up      <span class="cm"># sample_app のフォルダで（別のターミナルで起動しておく）</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails console</pre></div>
+<div class="sd"><code>sample-app(dev)&gt;</code> と表示されたら準備完了です。この教材では、打ち込むコードと結果を次のように書きます。<code># =&gt;</code> の後ろが、コンソールに表示される戻り値です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="str">"hello"</span>.length     <span class="cm"># =&gt; 5</span></pre></div>
+<div class="note"><b>コンソールの小技：</b>↑キーで、前に打った行を呼び戻せます。終わるときは <code>exit</code>。入力の途中で表示がおかしくなったら（行頭が <code>*</code> や <code>"</code> になって先に進まないなど）、<code>Ctrl + C</code> でその入力を取り消せます。コンソールを閉じると、作った変数はすべて消えます。</div>
+</div>
+
+<div class="section">
+<div class="st">実装ステップ</div>
+<div class="steps">
+
+<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="stitle">データの入れ物① 文字列</div>
+<div class="sd">文字列は、<code>"</code>（ダブルクォート）か <code>'</code>（シングルクォート）で囲んだ文字の並びです。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>name = <span class="str">"太郎"</span>                 <span class="cm"># =&gt; "太郎"（変数 name に入れる）</span>
+<span class="str">"Rails"</span> + <span class="str">"入門"</span>               <span class="cm"># =&gt; "Rails入門"（+ でつなげる）</span>
+<span class="str">"こんにちは、#{name}さん"</span>       <span class="cm"># =&gt; "こんにちは、太郎さん"</span>
+<span class="str">'こんにちは、#{name}さん'</span>       <span class="cm"># =&gt; "こんにちは、\#{name}さん"（そのまま）</span></pre></div>
+<div class="sd"><code>#{ }</code> の中に変数や式を書くと、その中身が文字列に埋め込まれます。これを<b>式展開</b>といいます。ここで大事なのは、<b>式展開はダブルクォートの中でしか効かない</b>ことです。シングルクォートで囲むと、<code>#{name}</code> という文字がそのまま残ります。迷ったらダブルクォートを使えば安全です。</div>
+<div class="sd">文字列には便利なメソッドがたくさんあります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="str">"hello"</span>.length       <span class="cm"># =&gt; 5（文字数）</span>
+<span class="str">"hello"</span>.upcase       <span class="cm"># =&gt; "HELLO"（大文字に）</span>
+<span class="str">"hello"</span>.reverse      <span class="cm"># =&gt; "olleh"（逆順に）</span>
+<span class="str">""</span>.empty?            <span class="cm"># =&gt; true（空っぽか？）</span></pre></div>
+<div class="sd"><b>これまでの章では：</b>第3章で <code>&lt;title&gt;</code> を組み立てたときや、第2章の <code>"User was successfully created."</code> のメッセージが文字列です。</div>
+</div></div>
+
+<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="stitle">データの入れ物② 配列</div>
+<div class="sd">配列は、複数の値を順番に並べて入れておく入れ物です。<code>[ ]</code> で囲み、<code>,</code> で区切ります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>fruits = [<span class="str">"りんご"</span>, <span class="str">"みかん"</span>, <span class="str">"ぶどう"</span>]
+fruits[<span class="nm">0</span>]                  <span class="cm"># =&gt; "りんご"（番号は 0 から数える）</span>
+fruits[<span class="nm">-1</span>]                 <span class="cm"># =&gt; "ぶどう"（-1 は最後）</span>
+fruits.length               <span class="cm"># =&gt; 3（いくつ入っているか）</span>
+fruits.include?(<span class="str">"みかん"</span>)    <span class="cm"># =&gt; true（入っているか？）</span>
+fruits &lt;&lt; <span class="str">"もも"</span>             <span class="cm"># =&gt; ["りんご", "みかん", "ぶどう", "もも"]（末尾に追加）</span></pre></div>
+<div class="warn"><b>番号は 0 から：</b>1つ目は <code>[0]</code>、2つ目は <code>[1]</code> です。プログラミングでは多くの言語がこの数え方をします。最初は間違えやすいので注意してください。</div>
+<div class="sd"><b>これまでの章では：</b>第2章の <code>User.all</code> の結果は、配列のように扱える「ユーザーの並び」でした。だから <code>@users.each</code> で1人ずつ取り出せたのです。</div>
+</div></div>
+
+<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="stitle">データの入れ物③④ ハッシュとシンボル</div>
+<div class="sd">ハッシュは、「名前（キー）」と「値」の組を入れておく入れ物です。<code>{ }</code> で囲みます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>user = { name: <span class="str">"太郎"</span>, email: <span class="str">"taro@example.com"</span> }
+<span class="cm"># =&gt; {:name=&gt;"太郎", :email=&gt;"taro@example.com"}</span>
+user[<span class="str">:name</span>]      <span class="cm"># =&gt; "太郎"（キーを指定して取り出す）</span>
+user[<span class="str">:age</span>]       <span class="cm"># =&gt; nil（存在しないキーは nil）</span></pre></div>
+<div class="sd">配列は「番号」で取り出し、ハッシュは「名前」で取り出す、と覚えましょう。コンソールの表示 <code>{:name=&gt;"太郎", …}</code> は、<code>{ name: "太郎", … }</code> と同じものを別の書き方で表示しているだけです。</div>
+<div class="sd">キーに使っている <code>:name</code> のような、先頭に <code>:</code> が付いたものを<b>シンボル</b>といいます。シンボルは「名前を表すラベル」です。文字列と似ていますが、文字を加工するためのものではなく、「どれのことか」を指し示すために使います。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="str">:name</span>.class     <span class="cm"># =&gt; Symbol（シンボル）</span>
+<span class="str">"name"</span>.class    <span class="cm"># =&gt; String（文字列）</span></pre></div>
+<div class="sd"><b>これまでの章では：</b>シンボルとハッシュは、Rails のコードのいたるところに出てきます。</div>
+<table class="tbl">
+<thead><tr><th>見たことのあるコード</th><th>シンボル / ハッシュの使われ方</th></tr></thead>
+<tbody>
+<tr><td><code>resources :users</code></td><td><code>:users</code> は「users という名前のリソース」を指すシンボル</td></tr>
+<tr><td><code>content_for :title, "About"</code></td><td><code>:title</code> は預け先の名前を表すシンボル</td></tr>
+<tr><td><code>has_many :microposts, dependent: :destroy</code></td><td><code>dependent: :destroy</code> はハッシュ（キーが dependent、値が :destroy）</td></tr>
+<tr><td><code>validates :content, presence: true, length: { maximum: 140 }</code></td><td>ハッシュの中にハッシュが入っている</td></tr>
+</tbody>
+</table>
+<div class="pr"><div class="pr-h">ミニ練習 1</div>
+<p>① 自分の名前と好きな食べ物を持つハッシュ <code>me = { name: "…", food: "…" }</code> を作りましょう。② 式展開を使って <code>"私の名前は〇〇で、好きな食べ物は△△です"</code> という文字列を作りましょう（ヒント：<code>"#{me[:name]}"</code>）。③ シングルクォートで同じことをすると、どうなるか確かめましょう。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="stitle">each とブロック：1つずつ取り出して繰り返す</div>
+<div class="sd">配列の中身を1つずつ取り出して処理するには <code>each</code> を使います。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>[<span class="str">"りんご"</span>, <span class="str">"みかん"</span>].each <span class="kw">do</span> |fruit|
+  puts <span class="str">"#{fruit}が好き"</span>
+<span class="kw">end</span>
+<span class="cm"># りんごが好き</span>
+<span class="cm"># みかんが好き</span></pre></div>
+<div class="sd"><code>do</code> から <code>end</code> までのかたまりを<b>ブロック</b>といいます。<code>each</code> は、配列の中身を1つずつ <code>|fruit|</code> という変数に入れて、ブロックの中身を繰り返し実行します。<code>|fruit|</code> の名前は自由に決めて構いません。中身を表す名前にすると読みやすくなります。</div>
+<div class="sd"><code>puts</code> は「画面に表示する」メソッドです。コンソールに1行で打つときは、ブロックを <code>{ }</code> で書くこともできます。<code>do 〜 end</code> と <code>{ }</code> は同じ意味で、1行なら <code>{ }</code>、複数行なら <code>do 〜 end</code> がよく使われます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>[<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>].map { |n| n * <span class="nm">2</span> }   <span class="cm"># =&gt; [2, 4, 6]（全部に同じ処理をして、新しい配列を作る）</span>
+<span class="nm">3</span>.times { puts <span class="str">"Rails!"</span> }        <span class="cm"># 3回繰り返す</span></pre></div>
+<div class="sd"><b>これまでの章では：</b>第2章のビュー <code>index.html.erb</code> の <code>&lt;% @users.each do |user| %&gt;</code> 〜 <code>&lt;% end %&gt;</code> がまさにこれです。ユーザー1人ごとに、間に挟まれた HTML が繰り返し作られていました。</div>
+<div class="pr"><div class="pr-h">ミニ練習 2</div>
+<p>① <code>[1, 2, 3, 4, 5].each</code> を使って、それぞれの数を2乗して表示しましょう（ヒント：<code>n * n</code>）。② 同じことを <code>map</code> で行い、2乗した数の配列 <code>[1, 4, 9, 16, 25]</code> を作りましょう。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="stitle">条件分岐と nil：「偽」は2つだけ</div>
+<div class="sd">「もし〇〇なら」という処理は <code>if</code> で書きます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>score = <span class="nm">75</span>
+<span class="kw">if</span> score &gt;= <span class="nm">80</span>
+  <span class="str">"よくできました"</span>
+<span class="kw">elsif</span> score &gt;= <span class="nm">60</span>
+  <span class="str">"合格"</span>
+<span class="kw">else</span>
+  <span class="str">"もう少し"</span>
+<span class="kw">end</span>
+<span class="cm"># =&gt; "合格"</span>
+
+puts <span class="str">"合格！"</span> <span class="kw">if</span> score &gt;= <span class="nm">60</span>      <span class="cm"># 1行で書くときは後ろに if を付けられる</span>
+puts <span class="str">"不合格"</span> <span class="kw">unless</span> score &gt;= <span class="nm">60</span>  <span class="cm"># unless は「〜でなければ」</span></pre></div>
+<div class="sd">ここで、Ruby の大事なルールを1つ覚えてください。<b>if の条件で「偽」として扱われるのは <code>false</code> と <code>nil</code> の2つだけ</b>で、それ以外はすべて「真」です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>!!<span class="kw">nil</span>     <span class="cm"># =&gt; false（!! は「真か偽か」を調べる書き方）</span>
+!!<span class="nm">0</span>       <span class="cm"># =&gt; true（0 も真！）</span>
+!!<span class="str">""</span>      <span class="cm"># =&gt; true（空の文字列も真！）</span></pre></div>
+<div class="warn"><b>他の言語を知っている人は要注意：</b>JavaScript や Python では <code>0</code> や空の文字列 <code>""</code> は偽ですが、Ruby では真です。「空かどうか」を調べたいときは <code>empty?</code> などのメソッドを使います。</div>
+<div class="sd"><code>nil</code> に対して、文字列のメソッドを呼ぶとエラーになります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>nickname = <span class="kw">nil</span>
+nickname.nil?       <span class="cm"># =&gt; true（nil かどうかは調べられる）</span>
+nickname.length     <span class="cm"># NoMethodError: undefined method `length' for nil</span></pre></div>
+<div class="sd">この <code>undefined method `〇〇' for nil</code> は、Rails 開発で最もよく出会うエラーです。「nil に対して 〇〇 を呼んだ」という意味なので、<b>その手前の変数に、思っていた値が入っていない</b>と考えて原因を探します（たとえば、存在しないユーザーを探した結果が nil だった、など）。</div>
+</div></div>
+
+<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="stitle">クラスと継承（この章の山場）</div>
+<div class="sd"><b>クラス</b>は、オブジェクトの設計図です。「どんなデータを持ち、どんなメソッドを使えるか」を書いておくと、その設計図から同じ形のオブジェクトをいくつでも作れます。設計図から作られた1つ1つのオブジェクトを<b>インスタンス</b>といいます。</div>
+<div class="sd">コンソールで、あいさつをするクラスを作ってみます。複数行にわたるので、1行ずつ Enter を押しながら打ち込んでください（<code>end</code> を打つまで続きの入力を待ってくれます）。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="kw">class</span> <span class="cl">Greeter</span>
+  <span class="cm"># new したときに最初に呼ばれるメソッド</span>
+  <span class="kw">def</span> <span class="fn">initialize</span>(name)
+    @name = name          <span class="cm"># @ 付きの変数は、このインスタンスが覚えておく値</span>
+  <span class="kw">end</span>
+
+  <span class="kw">def</span> <span class="fn">hello</span>
+    <span class="str">"こんにちは、#{@name}さん"</span>
+  <span class="kw">end</span>
+<span class="kw">end</span>
+
+taro = <span class="cl">Greeter</span>.new(<span class="str">"太郎"</span>)   <span class="cm"># 設計図からインスタンスを作る</span>
+taro.hello                  <span class="cm"># =&gt; "こんにちは、太郎さん"</span></pre></div>
+<table class="tbl">
+<thead><tr><th>書き方</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>class Greeter 〜 end</code></td><td>Greeter という名前のクラス（設計図）を定義する。クラス名は大文字で始める</td></tr>
+<tr><td><code>def hello 〜 end</code></td><td>hello という名前のメソッドを定義する。最後に評価した値が戻り値になる</td></tr>
+<tr><td><code>Greeter.new("太郎")</code></td><td>設計図からインスタンスを作る。引数は <code>initialize</code> に渡される</td></tr>
+<tr><td><code>@name</code></td><td>インスタンス変数。インスタンスごとに別々の値を覚えておける</td></tr>
+</tbody>
+</table>
+<div class="sd"><b>継承</b>は、既にあるクラスの機能をまるごと受け継いで、新しいクラスを作る仕組みです。<code>&lt;</code> で親クラスを指定します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="kw">class</span> <span class="cl">LoudGreeter</span> &lt; <span class="cl">Greeter</span>   <span class="cm"># Greeter を受け継ぐ</span>
+  <span class="kw">def</span> <span class="fn">hello</span>
+    <span class="kw">super</span> + <span class="str">"！！"</span>             <span class="cm"># super ＝ 親クラスの hello を呼ぶ</span>
+  <span class="kw">end</span>
+<span class="kw">end</span>
+
+<span class="cl">LoudGreeter</span>.new(<span class="str">"花子"</span>).hello   <span class="cm"># =&gt; "こんにちは、花子さん！！"</span>
+<span class="cl">LoudGreeter</span>.superclass         <span class="cm"># =&gt; Greeter（親クラスを調べる）</span></pre></div>
+<div class="sd">LoudGreeter には <code>initialize</code> を書いていないのに、名前をちゃんと覚えています。親の Greeter から受け継いでいるからです。</div>
+
+<div class="h3">種明かし：空っぽの user.rb が動いた理由</div>
+<div class="sd">第2章で、中身が空の User モデルが <code>User.all</code> でデータベースからデータを取り出せたのを覚えているでしょうか。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">toy_app/app/models/user.rb（第2章で生成されたもの）</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">今なら読めます。「User は ApplicationRecord を継承したクラス」です。では ApplicationRecord の親は何でしょうか。コンソールで調べてみます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="cl">ApplicationRecord</span>.superclass             <span class="cm"># =&gt; ActiveRecord::Base</span>
+<span class="cl">ApplicationRecord</span>.respond_to?(<span class="str">:all</span>)     <span class="cm"># =&gt; true（all というメソッドを持っている）</span></pre></div>
+<div class="flow">
+  <div class="fnode db">ActiveRecord::Base<br><span>データベースを操作する機能一式（all, find, create, save …）</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">ApplicationRecord<br><span>このアプリのモデル共通の親（app/models/application_record.rb）</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">User<br><span>中身は空でも、上の機能をすべて受け継ぐ</span></div>
+</div>
+<div class="sd"><b>ActiveRecord::Base</b> は Rails が用意しているクラスで、データベースを読み書きするためのメソッドを数百個持っています。User はそれを継承しているので、自分では何も書かなくても <code>all</code> や <code>find</code> や <code>create</code> が使えたのです。モデルに自分で書くのは、そのモデル固有のルール（バリデーションや関連付け）だけで済みます。</div>
+<div class="sd">コントローラも同じ仕組みです。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="cl">StaticPagesController</span>.superclass    <span class="cm"># =&gt; ApplicationController</span>
+<span class="cl">ApplicationController</span>.superclass    <span class="cm"># =&gt; ActionController::Base</span></pre></div>
+<div class="sd">第3章で、中身が空の <code>about</code> アクションでもページが表示できたのは、「アクションが終わったら同じ名前のビューを表示する」という機能を <code>ActionController::Base</code> から受け継いでいるからです。</div>
+<div class="pr"><div class="pr-h">ミニ練習 3</div>
+<p>① <code>"hello".class</code> と <code>"hello".class.superclass</code> を実行し、文字列がどのクラスのインスタンスか調べましょう。② Greeter に、<code>"さようなら、〇〇さん"</code> を返す <code>bye</code> メソッドを追加したクラスを作り直し、<code>LoudGreeter.new("花子").bye</code> が使えることを確かめましょう（LoudGreeter には何も書き足さないこと）。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="stitle">Rails でよく見る書き方を読めるようにする</div>
+<div class="sd"><b>① カッコの省略：</b>Ruby では、メソッドを呼ぶときの <code>( )</code> や、最後の引数のハッシュの <code>{ }</code> を省略できます。Rails のコードはこの省略を多用するので、見た目が「設定ファイル」のようになります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ（読み解きの例）</span></div><pre><span class="cm"># いつもの書き方</span>
+validates <span class="str">:content</span>, presence: <span class="kw">true</span>, length: { maximum: <span class="nm">140</span> }
+<span class="cm"># 省略しないで書くと、こうなる（意味は同じ）</span>
+validates(<span class="str">:content</span>, { presence: <span class="kw">true</span>, length: { maximum: <span class="nm">140</span> } })
+<span class="cm"># → 「validates というメソッドに、:content とハッシュを渡している」</span></pre></div>
+<div class="sd"><b>② <code>?</code> と <code>!</code> で終わるメソッド：</b>名前の最後の記号には慣習があります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="str">""</span>.empty?          <span class="cm"># =&gt; true　? で終わる → true か false を返す（質問のメソッド）</span>
+
+s = <span class="str">"hello"</span>
+s.upcase           <span class="cm"># =&gt; "HELLO"</span>
+s                  <span class="cm"># =&gt; "hello"（元のまま）</span>
+s.upcase!          <span class="cm"># =&gt; "HELLO"</span>
+s                  <span class="cm"># =&gt; "HELLO"（元が書き換わった！）</span></pre></div>
+<div class="sd"><code>!</code> で終わるメソッドは「注意が必要なメソッド」という印です。文字列の場合は「元のデータそのものを書き換える」という意味でした。第2章の <code>@user.destroy!</code> の <code>!</code> は「失敗したらエラーを出して止まる」という意味で、どちらも「普通版より強い動き」を表しています。</div>
+<div class="sd"><b>③ <code>||=</code>（まだ空なら入れる）：</b></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>nickname = <span class="kw">nil</span>
+nickname ||= <span class="str">"名無し"</span>      <span class="cm"># =&gt; "名無し"（nil だったので入る）</span>
+nickname ||= <span class="str">"別の名前"</span>    <span class="cm"># =&gt; "名無し"（もう入っているので変わらない）</span></pre></div>
+<div class="sd"><b>④ <code>&amp;.</code>（ぼっち演算子）：</b>「nil でなければメソッドを呼ぶ。nil なら nil のまま」という書き方です。ステップ5の NoMethodError を防げます。記号の形が、ひざを抱えて座る人に見えることからこう呼ばれます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="kw">nil</span>&amp;.length       <span class="cm"># =&gt; nil（エラーにならない）</span>
+<span class="str">"abc"</span>&amp;.length     <span class="cm"># =&gt; 3</span></pre></div>
+<div class="sd"><b>⑤ Rails が足してくれるメソッド：</b><code>blank?</code> は Rails が Ruby に追加したメソッドで、「nil・空文字・空白だけ」のどれでも true を返します。反対は <code>present?</code> です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="kw">nil</span>.blank?      <span class="cm"># =&gt; true</span>
+<span class="str">""</span>.blank?       <span class="cm"># =&gt; true</span>
+<span class="str">"  "</span>.blank?     <span class="cm"># =&gt; true（空白だけ）</span>
+<span class="str">"a"</span>.blank?      <span class="cm"># =&gt; false</span></pre></div>
+<div class="note"><b>Rails 風味とは：</b>「Rails 風味の Ruby」という章名は、ここで見たような <b>Rails がよく使う書き方・Rails が足した便利機能</b>を含めた Ruby、という意味です。Ruby の文法をすべて覚える必要はありません。Rails のコードを読むのに必要な分から身につければ十分です。</div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
+<div class="st">チャレンジ（任意）：学んだ文法でヘルパーを作る</div>
+<p class="x">第3章では、Home ページのタイトルも「Home | Sample App」にしました。トップページはサイト名だけの「Sample App」にしたい、という要望が出たとします。ページ名がないときはサイト名だけ、あるときは「ページ名 | サイト名」を返すメソッドを作ります。この章で学んだ<b>メソッドの定義・引数の初期値・if・式展開・blank?</b> をすべて使います。</p>
+<div class="sd">まず仕様を変更します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/pages.yml（Home の title を変更）</span></div><pre>  - name: Home
+    path: /
+    title: Sample App              <span class="cm"># トップページはサイト名だけ</span></pre></div>
+<div class="sd">ビューで使うメソッドは<b>ヘルパー</b>に書きます。<code>app/helpers/application_helper.rb</code> に書いたメソッドは、すべてのビューから呼び出せます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/helpers/application_helper.rb</span></div><pre><span class="kw">module</span> <span class="cl">ApplicationHelper</span>
+  <span class="cm"># ページごとのタイトルを組み立てる</span>
+  <span class="kw">def</span> <span class="fn">full_title</span>(page_title = <span class="str">""</span>)   <span class="cm"># 引数を省略したら "" になる</span>
+    base_title = <span class="str">"Sample App"</span>
+    <span class="kw">if</span> page_title.blank?               <span class="cm"># nil でも "" でも true</span>
+      base_title
+    <span class="kw">else</span>
+      <span class="str">"#{page_title} | #{base_title}"</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>module</code> は、メソッドをまとめておく入れ物です（クラスと違い、インスタンスは作りません）。レイアウトの <code>&lt;title&gt;</code> を、このメソッドを使う形に書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/application.html.erb（title の行）</span></div><pre>&lt;title&gt;<span class="kw">&lt;%= full_title(content_for(:title)) %&gt;</span>&lt;/title&gt;</pre></div>
+<div class="sd">最後に <code>home.html.erb</code> の先頭の <code>&lt;% content_for :title, "Home" %&gt;</code> の行を消し、テストの期待値も仕様に合わせます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/static_pages_spec.rb（Home の部分）</span></div><pre>expect(response.body).to include(<span class="str">"&lt;title&gt;Sample App&lt;/title&gt;"</span>)</pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec
+<span class="cm"># → 3 examples, 0 failures</span></pre></div>
+<div class="note"><b>なぜ <code>empty?</code> ではなく <code>blank?</code>？：</b>Home ページでは <code>content_for :title</code> を書かなくなったので、<code>content_for(:title)</code> は <code>nil</code> を返します。<code>nil.empty?</code> は NoMethodError になりますが、<code>nil.blank?</code> なら true を返してくれます。ステップ5と7で学んだことが、ここで効いてきます。</div>
+<div class="sd">できたらコミットして push しておきましょう。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+git commit -m <span class="str">"full_title ヘルパーを追加"</span>
+git push</pre></div>
+</div>
+
+<div class="section">
+<div class="st">つまずきポイント</div>
+<div class="err"><b>「undefined method `〇〇' for nil」（NoMethodError）</b><br>nil に対してメソッドを呼んでいます。エラーが出た行で、<code>.</code> の手前にある変数が nil になっていないかを疑ってください。コンソールならその変数だけを打って中身を確かめられます。</div>
+<div class="err"><b>「undefined local variable or method `〇〇'」（NameError）</b><br>まだ作っていない変数を使っています。スペルの間違いか、コンソールを一度閉じて変数が消えている可能性があります。</div>
+<div class="err"><b>「syntax error, unexpected end-of-input」（SyntaxError）</b><br><code>end</code> が足りません。<code>class</code>・<code>def</code>・<code>if</code>・<code>do</code> の数だけ <code>end</code> が必要です。ファイルで書くときは、字下げをそろえると対応が見つけやすくなります。</div>
+<div class="err"><b>コンソールが入力待ちのまま進まない</b><br>引用符（<code>"</code>）やカッコが閉じていないと、続きの入力を待ち続けます。<code>Ctrl + C</code> で取り消して、打ち直してください。</div>
+<div class="err"><b>コンソールで日本語がうまく入力できない（Windows ネイティブ）</b><br>PowerShell からコンテナに入ると、日本語の入力が崩れることがあります。この章の練習は、<code>"Taro"</code> のように英語の文字列に置き換えても同じように試せます。</div>
+</div>
+
+<div class="section">
+<div class="st">まとめの練習</div>
+<div class="pr"><div class="pr-h">ミニ練習 4（回文判定）</div>
+<p>前から読んでも後ろから読んでも同じ文字列を回文といいます（例：<code>"racecar"</code>、<code>"しんぶんし"</code>）。① 文字列 <code>s</code> が回文かどうかを <code>s == s.reverse</code> で調べられることを確かめましょう。② 引数の文字列が回文なら <code>"回文です"</code>、違えば <code>"回文ではありません"</code> を返すメソッド <code>palindrome_check(s)</code> をコンソールで定義し、いくつかの言葉で試しましょう。</p></div>
+<div class="pr"><div class="pr-h">ミニ練習 5（ハッシュの配列）</div>
+<p><code>users = [{ name: "太郎", age: 20 }, { name: "花子", age: 22 }]</code> を作り、<code>each</code> を使って <code>"太郎さんは20歳"</code> のように1人ずつ表示しましょう。これは、第2章のビューでユーザー一覧を表示したのとほぼ同じ形です。</p></div>
+</div>
+
+<div class="section">
+<div class="st">完了チェックリスト</div>
+<ul class="ck">
+<li>Rails コンソールを開いて、1行ずつ Ruby を試せる</li>
+<li>文字列・配列・ハッシュ・シンボルを見分けられる</li>
+<li>式展開がシングルクォートでは効かないことを確かめた</li>
+<li><code>each</code> とブロックで配列の中身を1つずつ処理できる</li>
+<li><code>0</code> や <code>""</code> が真になることを確かめ、偽は <code>false</code> と <code>nil</code> だけだと説明できる</li>
+<li>クラスを定義し、継承したクラスで親のメソッドを使えた</li>
+<li><code>User &lt; ApplicationRecord &lt; ActiveRecord::Base</code> の継承で、空の user.rb が動く理由を説明できる</li>
+<li><code>validates :content, presence: true</code> を「メソッドにシンボルとハッシュを渡している」と読める</li>
+<li><code>?</code>・<code>!</code>・<code>||=</code>・<code>&amp;.</code> の意味が分かる</li>
+</ul>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(3)">← 第3章へ</button><button class="nb" onclick="go(5)">第5章へ →</button></div>
 </div>
 
