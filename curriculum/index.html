@@ -4011,21 +4011,357 @@ git push</pre></div>
 </div>
 
 <div class="chapter" id="ch-20">
-<div class="ch-head"><div class="tag">付録 A</div><div class="num">Appendix A</div><h2>困ったときは</h2></div>
-<div class="todo"><b>この付録は執筆中です。</b>エラーは失敗ではないという姿勢。エラー画面の読み方（種類 → メッセージ → 発生場所 → コード）。<code>app/</code> で始まる行が自分のコードという探し方。ログの追い方と Parameters の見方。<code>Rails.logger.debug</code> で自分でログを出す方法。よくあるエラーと対処。質問するときのテンプレート。</div>
+<div class="ch-head">
+  <div class="tag">付録 A</div>
+  <div class="num">Appendix A</div>
+  <h2>困ったときは</h2>
+  <p class="ch-sum">エラーで手が止まったときに開く付録です。エラーの読み方、ログの追い方、よくあるエラーと対処、そして人に質問するときの書き方をまとめます。</p>
+</div>
+
+<div class="section">
+<div class="st">エラーは失敗ではなく、コンピュータからの手紙</div>
+<p class="x">赤いエラー画面を見ると「壊してしまった」と焦りますが、エラーは<b>「ここで、こういう理由で止まりました」という報告</b>です。しかも Rails のエラー画面は、原因の場所まで教えてくれる、かなり親切な手紙です。プロの開発者も毎日エラーを見ています。違いは、読み方を知っているかどうかだけです。</p>
+<div class="hint"><b>まず深呼吸：</b>開発用のデータベースは、壊れても作り直せます。<code>git</code> で記録していれば、コードも前の状態に戻せます。取り返しのつかないことは、ほとんど起きません。</div>
+</div>
+
+<div class="section">
+<div class="st">エラー画面の読み方：4つの順番</div>
+<p class="x">Rails のエラー画面は、上から次の順に読みます。例は、存在しないユーザーのページ（<code>/users/99999</code>）を開いたときのものです。</p>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000/users/99999</div></div>
+  <div class="mock-body" style="padding:0">
+    <div style="background:#c00;color:#fff;padding:10px 16px"><div style="font-size:16px;font-weight:700">ActiveRecord::RecordNotFound in UsersController#show</div></div>
+    <div style="padding:12px 16px;font-size:12px">
+      <div style="font-size:14px;margin-bottom:10px">Couldn't find User with 'id'="99999"</div>
+      <div style="color:#666;margin-bottom:4px">Extracted source (around line #36):</div>
+      <div style="font-family:monospace;background:#eee;padding:6px;margin-bottom:10px">35 　def set_user<br><span style="background:#fcc">36 　　@user = User.find(params[:id])</span><br>37 　end</div>
+      <div style="color:#666">Application Trace | Framework Trace | Full Trace</div>
+      <div style="font-family:monospace">app/controllers/users_controller.rb:36:in `set_user'</div>
+    </div>
+  </div>
+</div>
+<table class="tbl">
+<thead><tr><th>順番</th><th>見る場所</th><th>この例では</th><th>読み取れること</th></tr></thead>
+<tbody>
+<tr><td>① 種類</td><td>赤い帯の太字</td><td><code>ActiveRecord::RecordNotFound</code></td><td>「レコード（データ）が見つからない」種類のエラー</td></tr>
+<tr><td>② メッセージ</td><td>その下の文章</td><td><code>Couldn't find User with 'id'="99999"</code></td><td>id が 99999 の User がいなかった</td></tr>
+<tr><td>③ 発生場所</td><td>Application Trace</td><td><code>app/controllers/users_controller.rb:36</code></td><td>自分のコードの、このファイルの36行目で起きた</td></tr>
+<tr><td>④ コード</td><td>Extracted source</td><td><code>@user = User.find(params[:id])</code></td><td>赤く塗られた行が、止まった行そのもの</td></tr>
+</tbody>
+</table>
+<div class="sdd"><b>探し方のコツ：<code>app/</code> で始まる行が自分のコード。</b>エラーの発生場所の一覧（トレース）には、Rails や gem の内部のファイルもたくさん並びます。その中で <code>app/</code> から始まる行が、自分で書いたファイルです。「Application Trace」のタブを選ぶと、自分のコードの行だけに絞り込めます。まずはそこを見ましょう。</div>
+<div class="note"><b>英語のメッセージが読めないとき：</b>メッセージをそのまま翻訳サービスに貼ると、だいたい意味が分かります。種類（<code>ActiveRecord::RecordNotFound</code> など）で検索すると、同じエラーに出会った人の記事も見つかります。</div>
+</div>
+
+<div class="section">
+<div class="st">ログの追い方</div>
+<p class="x">エラー画面が出ないのに「動きがおかしい」ときは、<b>ログ</b>（サーバーの記録）を見ます。<code>docker compose up</code> を実行しているターミナルに流れているのがログです。別のターミナルで見たいときや、後から見返したいときは次のコマンドを使います。</p>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose logs -f web           <span class="cm"># web の箱のログを流し続ける（Ctrl + C で終了）</span>
+docker compose logs --tail 100 web   <span class="cm"># 最後の100行だけ表示する</span></pre></div>
+<p class="x">1回のリクエストのログは、<code>Started</code> で始まり <code>Completed</code> で終わります。</p>
+<div class="cb"><div class="ch-bar"><span class="clang">log</span><span class="cwhere w-host">ホスト（ログ）</span></div><pre>Started PATCH <span class="str">"/users/18"</span> for 192.168.32.1               <span class="cm"># ① どの URL に、どのメソッドで来たか</span>
+Processing by UsersController#update as HTML           <span class="cm"># ② どのコントローラのどのアクションが受けたか</span>
+  Parameters: {"authenticity_token"=&gt;"[FILTERED]", "user"=&gt;{"name"=&gt;"たろう"}, "id"=&gt;"18"}   <span class="cm"># ③ 送られてきたデータ</span>
+  User Load (0.6ms)  SELECT "users".* FROM "users" WHERE "users"."id" = 18 …   <span class="cm"># ④ データベースへの問い合わせ</span>
+  ↳ app/controllers/users_controller.rb:36:in `set_user'                     <span class="cm"># ⑤ その問い合わせをした自分のコードの行</span>
+Redirected to http://localhost:3000/users/18           <span class="cm"># ⑥ リダイレクトした先</span>
+Completed 302 Found in 15ms                            <span class="cm"># ⑦ 結果のステータスコード</span></pre></div>
+<table class="tbl">
+<thead><tr><th>こんなとき</th><th>ログのどこを見るか</th></tr></thead>
+<tbody>
+<tr><td>フォームに入れた値が保存されない</td><td>③ <b>Parameters</b>。送ったはずの項目が入っているか、名前（<code>user</code> の中の <code>name</code> など）が合っているか</td></tr>
+<tr><td>違うページに飛ばされる</td><td>② どのアクションが受けたか、⑥ どこへリダイレクトしたか</td></tr>
+<tr><td>画面が変わらない</td><td>⑦ のステータスコード。フォームの失敗時に 200 になっていたら、<code>status: :unprocessable_content</code> の付け忘れ（第8章）</td></tr>
+<tr><td>データが思ったように取れない</td><td>④ 実際に送られた SQL。条件（<code>WHERE</code> のあと）が意図どおりか</td></tr>
+</tbody>
+</table>
+<p class="x"><b>ステータスコード</b>は、結果を表す3桁の番号です。<code>200</code> 成功、<code>302</code>・<code>303</code> 別のページへ移動、<code>404</code> 見つからない、<code>422</code> 入力に問題がある、<code>500</code> サーバーの中でエラー、の5つを覚えておけば十分です。</p>
+<div class="h3">自分でログを出す</div>
+<p class="x">「この変数に何が入っているのか」を知りたいときは、コードの途中に1行足して、ログに書き出させます。</p>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ（調べ終わったら消す）</span></div><pre>  <span class="kw">def</span> <span class="fn">update</span>
+    <span class="cl">Rails</span>.logger.debug <span class="str">"user_params の中身: #{user_params.inspect}"</span>   <span class="cm"># ← 一時的に追加</span>
+    <span class="kw">if</span> @user.update(user_params)
+    <span class="cm"># …</span></pre></div>
+<p class="x"><code>inspect</code> は中身を見やすい文字列にするメソッドです。ログに <code>user_params の中身: {"name"=&gt;"たろう"}</code> のように出ます。原因が分かったら、この行は必ず消しておきましょう。</p>
+</div>
+
+<div class="section">
+<div class="st">よくあるエラーと対処</div>
+<div class="err"><b>NoMethodError — undefined method `〇〇' for nil</b><br>nil（何もない）に対してメソッドを呼んでいます。エラーの行で、<code>.</code> の手前の変数が nil になっています。<code>find_by</code> の結果が見つからなかった、<code>@</code> 付きの変数をコントローラで用意し忘れた（ビューで使う <code>@user</code> を代入していない）などが典型です。（第4章）</div>
+<div class="err"><b>ActiveRecord::RecordNotFound — Couldn't find User with 'id'=…</b><br><code>find</code> で探したデータが存在しません。URL の番号が正しいか、そのデータを削除していないかを確かめてください。（第6章）</div>
+<div class="err"><b>ActionController::RoutingError — No route matches [GET] "/〇〇"</b><br>その URL とメソッドの組み合わせが <code>config/routes.rb</code> にありません。<code>docker compose exec web bin/rails routes</code> で一覧を確かめてください。URL の打ち間違い、メソッド違い（DELETE のつもりが GET）もよくあります。（第3章）</div>
+<div class="err"><b>PG::ConnectionBad — could not translate host name "db" to address</b><br>データベースの箱が動いていないか、つながりません。<code>docker compose ps</code> で db が動いているか確認し、止まっていれば <code>docker compose up</code> で起動します。<code>config/database.yml</code> の <code>host: db</code> も確認してください。（第1章）</div>
+<div class="err"><b>ActiveRecord::PendingMigrationError — Migrations are pending</b><br>まだ実行していないマイグレーションがあります。<code>docker compose exec web bin/rails db:migrate</code> を実行してください。チームの誰かが追加したマイグレーションを <code>git pull</code> で取り込んだ直後にもよく出ます。（第2章・第6章）</div>
+<div class="err"><b>フォームを送信しても画面が変わらない（Turbo）</b><br>保存に失敗したときの <code>render</code> に <code>status: :unprocessable_content</code> が付いていません。ブラウザの開発者ツールの Console に「Form responses must redirect to another location」と出ていれば、これが原因です。（第8章）</div>
+<div class="err"><b>Bundler::GemNotFound — Could not find gem '〇〇'</b><br><code>Gemfile</code> に足した gem をインストールしていません。サーバーを止めて <code>docker compose run --rm web bundle install</code> を実行してから起動し直してください。（第3章）</div>
+<div class="err"><b>「service "web" is not running」</b><br><code>docker compose exec</code> は、サーバーが動いているときしか使えません。サーバーを起動するか、<code>exec</code> の代わりに <code>run --rm</code> を使ってください。（第3章）</div>
+</div>
+
+<div class="section">
+<div class="st">解決しないときの順番</div>
+<table class="tbl">
+<thead><tr><th>順番</th><th>やること</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>エラーの4点（種類・メッセージ・発生場所・コード）を読む</td></tr>
+<tr><td>2</td><td>エラーの直前に何を変えたかを思い出す。<code>git diff</code> で、前回の記録からの変更点を一覧できる</td></tr>
+<tr><td>3</td><td>各章の「つまずきポイント」と、この付録の「よくあるエラー」を見る</td></tr>
+<tr><td>4</td><td>エラーの種類とメッセージで検索する</td></tr>
+<tr><td>5</td><td>サーバーを止めて起動し直す（<code>Ctrl + C</code> → <code>docker compose up</code>）。設定ファイルや gem を変えたあとは、これで直ることがある</td></tr>
+<tr><td>6</td><td>15〜30分考えても進まなければ、人に聞く（下のテンプレートを使う）</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">
+<div class="st">質問するときのテンプレート</div>
+<p class="x">質問の文章に次の5つがそろっていると、答える側はすぐに原因の見当がつけられます。「動きません」だけだと、何回もやりとりが必要になってしまいます。</p>
+<div class="cb"><div class="ch-bar"><span class="clang">text</span><span class="cwhere w-edit">Slack などに貼る</span></div><pre>【やりたいこと】
+第8章のステップ9で、他人のプロフィールを編集できないようにしたい
+
+【やったこと】
+UserPolicy に update? を書き、users_controller.rb の update に authorize @user を足した
+
+【起きたこと（エラーメッセージはそのまま貼る）】
+他人のページを開くと赤い画面になる
+Pundit::NotAuthorizedError in UsersController#edit
+not allowed to UserPolicy#edit? this User
+
+【試したこと】
+・第8章のつまずきポイントを見た
+・サーバーを起動し直した
+
+【環境】
+Windows WSL / sample_app の main ブランチ</pre></div>
+<div class="hint"><b>エラーメッセージは、スクリーンショットではなく文字で貼る</b>のがおすすめです。答える側がそのまま検索したり、コピーして確かめたりできます。長いときは、エラー画面の「Copy as text」ボタンが便利です。</div>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(8)">← 第8章へ</button><button class="nb" onclick="go(21)">付録Bへ →</button></div>
 </div>
 
 <div class="chapter" id="ch-21">
-<div class="ch-head"><div class="tag">付録 B</div><div class="num">Appendix B</div><h2>ファイル構成早見表</h2></div>
-<div class="todo"><b>この付録は執筆中です。</b>よく触るファイルのツリー図。「やりたいこと → 書く場所」の逆引き。よく使うコマンド早見表。</div>
+<div class="ch-head">
+  <div class="tag">付録 B</div>
+  <div class="num">Appendix B</div>
+  <h2>ファイル構成早見表</h2>
+  <p class="ch-sum">第8章まで終えた sample_app の、よく触るファイルの地図です。「どこに何を書くか」で迷ったときに開いてください。</p>
+</div>
+
+<div class="section">
+<div class="st">よく触るファイルのツリー図</div>
+<div class="tree"><span class="d">sample_app/</span>
+├── <span class="h">Dockerfile</span>                     <span class="c"># 開発環境の箱の設計図（第1章）</span>
+├── <span class="h">docker-compose.yml</span>             <span class="c"># web・db・css の3つの箱の組み合わせ（第1章・第5章）</span>
+├── <span class="h">Gemfile</span>                        <span class="c"># 使う gem の一覧。変えたら bundle install</span>
+├── <span class="d">app/</span>
+│   ├── <span class="d">assets/</span>
+│   │   ├── <span class="d">stylesheets/</span>application.css   <span class="c"># 自分で書く CSS（第5章）</span>
+│   │   ├── <span class="d">tailwind/</span>application.css      <span class="c"># Tailwind の入口（第5章）</span>
+│   │   └── <span class="d">builds/</span>                    <span class="c"># Tailwind が作る完成品。編集しない</span>
+│   ├── <span class="d">controllers/</span>
+│   │   ├── <span class="h">application_controller.rb</span>  <span class="c"># 全コントローラ共通：Devise・Pundit の設定（第7・8章）</span>
+│   │   ├── static_pages_controller.rb <span class="c"># Home・About・Help（第3章）</span>
+│   │   └── users_controller.rb        <span class="c"># ユーザーの一覧・詳細・編集・削除（第7・8章）</span>
+│   ├── <span class="d">helpers/</span>
+│   │   └── application_helper.rb      <span class="c"># ビューで使うメソッド（第4章 full_title）</span>
+│   ├── <span class="d">models/</span>
+│   │   └── <span class="h">user.rb</span>                    <span class="c"># ユーザーのルール（第6・7章）</span>
+│   ├── <span class="d">policies/</span>
+│   │   ├── application_policy.rb      <span class="c"># ポリシーの親（第8章）</span>
+│   │   └── <span class="h">user_policy.rb</span>             <span class="c"># ユーザーの権限ルール（第8章）</span>
+│   └── <span class="d">views/</span>
+│       ├── <span class="d">layouts/</span>
+│       │   ├── <span class="h">application.html.erb</span>   <span class="c"># 全ページ共通の外枠（第3・5章）</span>
+│       │   ├── _header.html.erb       <span class="c"># ヘッダー（第5・7章）</span>
+│       │   ├── _footer.html.erb       <span class="c"># フッター（第5章）</span>
+│       │   └── _flash.html.erb        <span class="c"># flash メッセージ（第7章）</span>
+│       ├── <span class="d">static_pages/</span>              <span class="c"># home / about / help（第3・5章）</span>
+│       ├── <span class="d">users/</span>                     <span class="c"># index / show / edit（第7・8章）</span>
+│       └── <span class="d">devise/</span>                    <span class="c"># Devise の画面をコピーしたもの（第7章）</span>
+├── <span class="d">config/</span>
+│   ├── <span class="h">routes.rb</span>                  <span class="c"># URL とアクションの対応表</span>
+│   ├── database.yml               <span class="c"># データベースへの接続先（第1章）</span>
+│   ├── <span class="d">environments/</span>development.rb  <span class="c"># 開発環境の設定（第7章）</span>
+│   └── <span class="d">initializers/</span>devise.rb       <span class="c"># Devise の設定（第7章）</span>
+├── <span class="d">db/</span>
+│   ├── <span class="d">migrate/</span>                   <span class="c"># マイグレーション（指示書）が溜まる</span>
+│   ├── schema.rb                  <span class="c"># 今のデータベースの形。編集しない</span>
+│   └── seeds.rb                   <span class="c"># サンプルデータ（第8章）</span>
+├── <span class="d">docs/</span>
+│   └── <span class="d">specs/</span>                     <span class="c"># 仕様 YAML（第2章〜）</span>
+└── <span class="d">spec/</span>                          <span class="c"># テスト（第3章〜）</span>
+    ├── rails_helper.rb            <span class="c"># テストの設定</span>
+    ├── <span class="d">factories/</span>                 <span class="c"># FactoryBot の型（第6章）</span>
+    ├── <span class="d">models/</span>                    <span class="c"># モデルのテスト（第6章）</span>
+    ├── <span class="d">policies/</span>                  <span class="c"># ポリシーのテスト（第8章）</span>
+    ├── <span class="d">requests/</span>                  <span class="c"># URL にリクエストを送るテスト（第3・5・8章）</span>
+    └── <span class="d">system/</span>                    <span class="c"># 画面を操作するテスト（第7・8章）</span></div>
+</div>
+
+<div class="section">
+<div class="st">「やりたいこと」から書く場所を探す</div>
+<table class="tbl">
+<thead><tr><th>やりたいこと</th><th>書く場所</th></tr></thead>
+<tbody>
+<tr><td>新しいページ（URL）を増やしたい</td><td><code>config/routes.rb</code> → コントローラのアクション → <code>app/views/</code> のビュー（第3章の3点セット）</td></tr>
+<tr><td>全ページ共通の見た目を変えたい</td><td><code>app/views/layouts/</code>（外枠・ヘッダー・フッター）</td></tr>
+<tr><td>1つのページの見た目を変えたい</td><td><code>app/views/コントローラ名/アクション名.html.erb</code></td></tr>
+<tr><td>データの入力ルールを足したい</td><td><code>app/models/</code> の <code>validates</code>（と、必要ならマイグレーションの制約）</td></tr>
+<tr><td>データベースに列を足したい</td><td><code>bin/rails generate migration Add〇〇To△△</code> → 中身を確認 → <code>db:migrate</code></td></tr>
+<tr><td>フォームから受け取る項目を足したい</td><td>コントローラの <code>〇〇_params</code>（Devise の画面なら <code>configure_permitted_parameters</code>）</td></tr>
+<tr><td>ログインしないと見られないようにしたい</td><td>コントローラに <code>before_action :authenticate_user!</code></td></tr>
+<tr><td>「誰が何をしてよいか」を決めたい</td><td><code>app/policies/</code> のポリシー ＋ コントローラの <code>authorize</code></td></tr>
+<tr><td>ビューで使う便利なメソッドを作りたい</td><td><code>app/helpers/application_helper.rb</code></td></tr>
+<tr><td>開発用のサンプルデータを入れたい</td><td><code>db/seeds.rb</code> → <code>bin/rails db:seed</code></td></tr>
+<tr><td>gem を追加したい</td><td><code>Gemfile</code> → サーバーを止めて <code>bundle install</code> → 起動し直す</td></tr>
+<tr><td>作るものを決めたい</td><td><code>docs/specs/</code> の仕様 YAML（まずここから）</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">
+<div class="st">よく使うコマンド早見表</div>
+<p class="x">すべて sample_app のフォルダで打ちます。<code>docker compose exec web</code> で始まるものはサーバーが動いているときに使い、止まっているときは <code>exec</code> を <code>run --rm</code> に置き換えます。</p>
+<table class="tbl">
+<thead><tr><th>やりたいこと</th><th>コマンド</th><th>場所</th></tr></thead>
+<tbody>
+<tr><td>サーバーを起動する</td><td><code>docker compose up</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>サーバーを止める</td><td><code>Ctrl + C</code>、片付けるなら <code>docker compose down</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>箱の状態を見る</td><td><code>docker compose ps</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>ログを見る</td><td><code>docker compose logs -f web</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>gem をインストールする</td><td><code>docker compose run --rm web bundle install</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>コンソールを開く</td><td><code>docker compose exec web bin/rails console</code>（試すだけなら <code>--sandbox</code>）</td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>ルートの一覧を見る</td><td><code>docker compose exec web bin/rails routes</code></td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>モデルを作る</td><td><code>docker compose exec web bin/rails generate model 名前 項目:型 …</code></td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>マイグレーションを作る</td><td><code>docker compose exec web bin/rails generate migration 名前</code></td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>マイグレーションを実行する</td><td><code>docker compose exec web bin/rails db:migrate</code></td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>直前のマイグレーションを取り消す</td><td><code>docker compose exec web bin/rails db:rollback</code></td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>サンプルデータを入れる</td><td><code>docker compose exec web bin/rails db:seed</code></td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>テストを全部実行する</td><td><code>docker compose exec web bundle exec rspec</code></td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>1つのファイルだけテストする</td><td><code>docker compose exec web bundle exec rspec spec/models/user_spec.rb</code></td><td><span class="cwhere w-cont">コンテナ内</span></td></tr>
+<tr><td>作業用のブランチを作る</td><td><code>git switch -c ブランチ名</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>変更を確かめる</td><td><code>git status</code> / <code>git diff</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>記録して送る</td><td><code>git add .</code> → <code>git commit -m "…"</code> → <code>git push</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>ブランチを main に取り込む</td><td><code>git switch main</code> → <code>git merge ブランチ名</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+</tbody>
+</table>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(20)">← 付録Aへ</button><button class="nb" onclick="go(22)">付録Cへ →</button></div>
 </div>
 
 <div class="chapter" id="ch-22">
-<div class="ch-head"><div class="tag">付録 C</div><div class="num">Appendix C</div><h2>用語集</h2></div>
-<div class="todo"><b>この付録は執筆中です。</b>環境・ツール／Rails の基本概念／認証・認可／テスト・開発手法 の4分類で、本文に出てきた用語をまとめる。</div>
-<div class="pnav"><button class="nb" onclick="go(21)">← 付録Bへ</button><button class="nb" onclick="go(0)">概要に戻る</button></div>
+<div class="ch-head">
+  <div class="tag">付録 C</div>
+  <div class="num">Appendix C</div>
+  <h2>用語集</h2>
+  <p class="ch-sum">本文に出てきた用語を4つに分けて並べました。括弧内は、詳しく説明している章です。</p>
+</div>
+
+<div class="section">
+<div class="st">環境・ツール</div>
+<table class="tbl">
+<thead><tr><th>用語</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td>ターミナル</td><td>コマンドを打ち込む画面。シェル、コンソール、bash もほぼ同じ意味で使われる（はじめに）</td></tr>
+<tr><td>ホスト</td><td>自分の PC そのもの。Docker の箱の外側（はじめに）</td></tr>
+<tr><td>Docker / コンテナ</td><td>アプリを動かす環境一式を箱（コンテナ）にまとめる技術。誰の PC でも同じ環境になる（第1章）</td></tr>
+<tr><td>Docker Compose</td><td>複数の箱（web・db・css）をまとめて起動する仕組み。設定は docker-compose.yml（第1章）</td></tr>
+<tr><td>Git / GitHub</td><td>Git はコードの変更履歴を記録する仕組み。GitHub はそれをインターネット上で共有するサービス（第1章）</td></tr>
+<tr><td>リポジトリ</td><td>コードと変更履歴をまとめて保管する場所（第1章）</td></tr>
+<tr><td>コミット / push</td><td>コミットは手元に変更を記録すること。push は記録を GitHub に送ること（第1章）</td></tr>
+<tr><td>ブランチ / マージ</td><td>ブランチは作業用の枝分かれ。マージは枝の変更を本流に取り込むこと（第3章）</td></tr>
+<tr><td>gem / Gemfile / bundle install</td><td>gem は Ruby の部品（ライブラリ）。Gemfile は使う gem の一覧。bundle install でインストールする（第3章）</td></tr>
+<tr><td>カレントディレクトリ</td><td>ターミナルが今いるフォルダ。pwd で確かめ、cd で移動する（第2章）</td></tr>
+<tr><td>Rails コンソール</td><td>アプリの中に入って Ruby を1行ずつ試せる道具（第2章・第4章）</td></tr>
+<tr><td>ログ</td><td>サーバーが処理の内容を書き残した記録（第2章・付録A）</td></tr>
+<tr><td>開発者ツール</td><td>ブラウザに付いている、HTML・CSS・Cookie・エラーを調べる道具（第5章・第7章）</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">
+<div class="st">Rails の基本概念</div>
+<table class="tbl">
+<thead><tr><th>用語</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td>MVC</td><td>Model（データとルール）・View（見た目）・Controller（司令塔）に役割を分ける考え方（第2章）</td></tr>
+<tr><td>ルーティング / ルート</td><td>「この URL とメソッドなら、このアクションへ」という対応表。config/routes.rb（第2章・第3章）</td></tr>
+<tr><td>名前付きルート</td><td>root_path や about_path のように、名前で URL を表す書き方（第5章）</td></tr>
+<tr><td>アクション</td><td>コントローラの中のメソッド。1つのリクエストを処理する（第3章）</td></tr>
+<tr><td>REST / HTTP メソッド</td><td>URL で対象を、GET・POST・PATCH・DELETE で操作を表す設計の考え方（第2章）</td></tr>
+<tr><td>CRUD</td><td>作る・読む・更新する・消すの4つの基本操作（第2章）</td></tr>
+<tr><td>scaffold</td><td>モデル・コントローラ・ビュー・ルートをまとめて自動生成する機能（第2章）</td></tr>
+<tr><td>ERB</td><td>HTML の中に Ruby を埋め込めるファイル形式。&lt;% %&gt; と &lt;%= %&gt;（第2章・第5章）</td></tr>
+<tr><td>レイアウト / yield</td><td>全ページ共通の外枠。yield の場所に各ページの中身が差し込まれる（第3章・第5章）</td></tr>
+<tr><td>パーシャル</td><td>_ で始まる、使い回し用のビューの部品（第5章）</td></tr>
+<tr><td>ヘルパー</td><td>ビューで使うメソッドを置く場所。app/helpers/（第4章）</td></tr>
+<tr><td>インスタンス変数</td><td>@ 付きの変数。コントローラからビューへ値を渡すのに使う（第2章・第4章）</td></tr>
+<tr><td>Active Record</td><td>データベースを Ruby で操作するための仕組み。モデルの正体（第6章）</td></tr>
+<tr><td>マイグレーション</td><td>データベースの表を作ったり変えたりする指示書（第2章・第6章）</td></tr>
+<tr><td>schema.rb</td><td>今のデータベースの形を Rails が書き出したファイル。編集しない（第6章）</td></tr>
+<tr><td>バリデーション</td><td>保存する前にデータがルールを守っているか確かめる仕組み（第2章・第6章）</td></tr>
+<tr><td>インデックス / ユニーク</td><td>表の索引。ユニークを付けると、その列の値の重複をデータベースが禁止する（第6章）</td></tr>
+<tr><td>コールバック</td><td>before_save のように、保存などの前後に自動で実行される処理（第6章）</td></tr>
+<tr><td>関連付け</td><td>has_many（たくさん持つ）と belongs_to（属する）で、モデル同士をつなぐこと（第2章）</td></tr>
+<tr><td>Strong Parameters</td><td>フォームから受け取ってよい項目だけを通す仕組み（第7章・第8章）</td></tr>
+<tr><td>flash</td><td>次の画面に一度だけ表示するメッセージ（第7章）</td></tr>
+<tr><td>before_action</td><td>アクションの前に、決まったメソッドを実行させる仕組み（第7章・第8章）</td></tr>
+<tr><td>Turbo</td><td>ページ全体を読み込み直さずに画面を切り替える仕組み。フォームの失敗時は 422 を返す必要がある（第8章）</td></tr>
+<tr><td>ステータスコード</td><td>200・302・404・422・500 など、結果を表す3桁の番号（付録A）</td></tr>
+<tr><td>seed</td><td>開発用のサンプルデータを入れる仕組み。db/seeds.rb（第8章）</td></tr>
+<tr><td>ページネーション</td><td>一覧をページに分けること。このカリキュラムでは kaminari を使う（第8章）</td></tr>
+<tr><td>Tailwind CSS</td><td>用意されたクラスを並べて見た目を作る CSS の道具（第5章）</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">
+<div class="st">認証・認可</div>
+<table class="tbl">
+<thead><tr><th>用語</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td>認証</td><td>あなたは誰か、を確かめること。ログイン（第7章）</td></tr>
+<tr><td>認可</td><td>あなたは何をしてよいか、を判断すること（第8章）</td></tr>
+<tr><td>セッション</td><td>サーバーが「この番号札の人は誰か」を覚えておく、一時的なやりとりの記録（第7章）</td></tr>
+<tr><td>Cookie</td><td>サーバーがブラウザに預け、ブラウザが毎回添えて送ってくる小さなデータ（第7章）</td></tr>
+<tr><td>ハッシュ化</td><td>元に戻せない文字列への変換。パスワードはハッシュ値だけを保存する（第7章）</td></tr>
+<tr><td>ソルト</td><td>ハッシュ化の前に混ぜる、ユーザーごとのランダムな文字列（第7章）</td></tr>
+<tr><td>bcrypt</td><td>ソルトと「わざと遅くする」工夫を備えたハッシュ化の方式（第7章）</td></tr>
+<tr><td>Devise</td><td>ログイン機能を提供する gem（第7章）</td></tr>
+<tr><td>current_user / user_signed_in?</td><td>Devise が用意する、今ログインしている人と、ログインしているかどうか（第7章）</td></tr>
+<tr><td>Remember me</td><td>ブラウザを閉じてもログインしたままにする機能（第7章）</td></tr>
+<tr><td>セッション固定化攻撃</td><td>攻撃者が用意したセッション ID を被害者に使わせて成りすます攻撃。ログイン時に ID を作り直して防ぐ（第7章）</td></tr>
+<tr><td>Pundit / ポリシー</td><td>認可のルールを書く gem。対象ごとのポリシークラスに「誰が何をしてよいか」を書く（第8章）</td></tr>
+<tr><td>admin</td><td>管理者かどうかを表す列。フォームから変更させてはいけない（第8章）</td></tr>
+<tr><td>フレンドリーフォワーディング</td><td>ログイン後に、最初に開こうとしていたページへ戻す仕組み（第8章）</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">
+<div class="st">テスト・開発手法</div>
+<table class="tbl">
+<thead><tr><th>用語</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td>SDD（仕様駆動開発）</td><td>作るものを先に仕様に書き、それを見ながら実装する進め方。このカリキュラムの基本（はじめに）</td></tr>
+<tr><td>TDD（テスト駆動開発）</td><td>先にテストを書き、それを通すコードを書く進め方（はじめに）</td></tr>
+<tr><td>DDD（ドメイン駆動設計）</td><td>そのサービスが扱う「もの（ドメイン）」を中心に設計する考え方。仕様 YAML はその入口（はじめに）</td></tr>
+<tr><td>仕様 YAML</td><td>docs/specs/ に置く、モデルや権限の定義ファイル（第2章〜）</td></tr>
+<tr><td>YAML</td><td>キー: 値 の形と字下げで情報を書くファイル形式（第2章）</td></tr>
+<tr><td>自動テスト</td><td>動作の確認をプログラムに任せる仕組み。このカリキュラムでは「仕様どおりかの検算」の役（第3章）</td></tr>
+<tr><td>RSpec</td><td>Ruby でテストを書く道具。describe・it・expect で書く（第3章）</td></tr>
+<tr><td>グリーン / レッド</td><td>テストの成功（緑）と失敗（赤）（第3章）</td></tr>
+<tr><td>リクエストスペック</td><td>URL にリクエストを送り、返ってきた結果を確かめるテスト（第3章・第8章）</td></tr>
+<tr><td>モデルスペック</td><td>モデルのルール（バリデーションなど）を確かめるテスト（第6章）</td></tr>
+<tr><td>システムスペック / E2E テスト</td><td>画面を操作する流れを最初から最後まで確かめるテスト（第7章）</td></tr>
+<tr><td>FactoryBot / ファクトリ / トレイト</td><td>テスト用データを作る道具と、その型。トレイトは型の変化形（第3章・第6章・第8章）</td></tr>
+<tr><td>Capybara</td><td>ブラウザ操作を再現してテストする道具（第7章）</td></tr>
+<tr><td>sandbox</td><td>終了時に変更がすべて取り消される、お試し用のコンソール（第6章）</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="pnav"><button class="nb" onclick="go(21)">← 付録Bへ</button><button class="nb" disabled>次へ →</button></div>
 </div>
 
 </main>

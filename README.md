@@ -4,7 +4,7 @@ NUTMEG 向けバックエンドカリキュラム（Ruby on Rails 8 / Docker / S
 
 | パス | 内容 |
 | --- | --- |
-| `curriculum/index.html` | 教材本体（1ファイル完結の HTML、執筆中） |
+| `curriculum/index.html` | 教材本体（1ファイル完結の HTML、全8章＋付録3本） |
 | `docs/HANDOFF.md` | 制作方針と各章の内容 |
 | `docs/REVIEW_FEEDBACK.md` | 初版へのレビュー指摘と反映状況 |
 | `docs/REVIEW_FEEDBACK_raw.txt` | レビュー指摘の原文 |

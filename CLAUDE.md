@@ -12,7 +12,7 @@
 
 ## 成果物
 
-- `curriculum/index.html`：教材本体（全8章＋付録3本）。執筆済みの章以外は「執筆中」のプレースホルダー
+- `curriculum/index.html`：教材本体（全8章＋付録3本）。全章執筆済み（2026-12-11）。手順は Linux（WSL 相当）の Docker で検証済み。macOS と Windows ネイティブは実機未検証
 - 元は claude.ai の artifact（https://claude.ai/artifact/3WybueckqDLhuvqndatrAu ）
 
 ## 書くときのルール
