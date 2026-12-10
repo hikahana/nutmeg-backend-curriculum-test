@@ -1,0 +1,39 @@
+# NUTMEG バックエンドカリキュラム
+
+プログラミング初学者向けの Rails 8 バックエンド教材を、1ファイル完結の HTML として作っている。
+
+## まず読むもの
+
+1. `docs/HANDOFF.md`：制作方針・技術スタック・章構成・各章に書く内容・決定事項。**方針の正はここ**
+2. `docs/REVIEW_FEEDBACK.md`：初版へのレビュー指摘と、どこまで反映したか。章を書き終えたら「状態」欄を更新する
+3. `docs/REVIEW_FEEDBACK_raw.txt`：レビュー指摘の Slack 原文
+4. `docs/SLACK_CONTEXT.md`：依頼の経緯、関連リンク、未確認事項
+5. `reference/railstutorial-5.1/README.md`：下敷きにしている Rails チュートリアル（第4版）の節構成と、本カリキュラムとの対応
+
+## 成果物
+
+- `curriculum/index.html`：教材本体（全8章＋付録3本）。現在は「はじめに」と第1章のみ執筆済みで、第2章以降と付録は「執筆中」のプレースホルダー
+- 元は claude.ai の artifact（https://claude.ai/artifact/3WybueckqDLhuvqndatrAu ）
+
+## 書くときのルール
+
+- 要約せず教材として書き切る（初版は箇条書きの見出しだけになり「中身が薄い」と指摘された）
+- 全章に入れる要素は `HANDOFF.md` §6。既存の CSS クラス（`.goalbox` `.pre` `.mock` `.cb` + `.cwhere` `.etabs` / `.epanel` `.err` `.pr` `.ck` など）を使う
+- OS タブは macOS / Windows WSL / Windows ネイティブの3つ
+- 本文・コード中のコメントはすべて日本語
+- パスワードと登録画面は第7章で Devise とまとめて扱う（`HANDOFF.md` §8）。第6章では `has_secure_password` を使わず、登録フォームも自作しない
+
+## 原典（Rails チュートリアル）の参照
+
+章を書くたびに、対応する原典の章を参照する。
+
+1. `reference/railstutorial-5.1/README.md` の対応表で、書く章に対応する原典の章を確認する（新7章は原典7章＋8章＋9章、新8章は原典10章）
+2. その章の原典ページを WebFetch で**最後まで**読む。1回では本文の途中で切れるので、`offset` を指定して続きを取得する
+3. 原典が何をどの順で説明しているか、どこで演習を入れているかを参考にする。ただしスタックの違い（Docker / RSpec / Tailwind / Devise / Pundit / kaminari など）は `HANDOFF.md` に従って置き換える
+4. 本文は自分の言葉で書く。原典の文章をコピーしたり、言い回しを少し変えて流用したりしない。原典のコード例も、本カリキュラムのスタックに合わせて書き直す
+5. 原典を読んで `reference/railstutorial-5.1/README.md` の要点が不足・誤りだと分かったら、そこも更新する
+
+## 注意
+
+- このリポジトリは **public**。Slack の原文や社内 Notion リンクを含むファイルを push する前に、公開してよいか確認する
+- Rails チュートリアルの本文はリポジトリに保存しない。構成メモと原典リンクにとどめ、本文は書くたびに原典ページを読みに行く

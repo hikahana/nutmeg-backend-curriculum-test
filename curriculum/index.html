@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バックエンド開発カリキュラム</title>
+<style>
+:root{
+  --navy:#0f2744; --navy-mid:#1a3a5c; --navy-light:#234875;
+  --accent:#3b82f6; --accent-light:#60a5fa; --teal:#0d9488;
+  --amber:#b45309; --amber-bg:#fef3c7; --amber-br:#fde68a;
+  --red:#dc2626; --red-bg:#fee2e2;
+  --green:#16a34a;
+  --bg:#f8fafc; --card:#ffffff;
+  --g100:#f1f5f9; --g200:#e2e8f0; --g300:#cbd5e1; --g400:#94a3b8;
+  --g500:#64748b; --g600:#475569; --g700:#334155; --g800:#1e293b; --g900:#0f172a;
+  --code-bg:#0f172a; --code-head:#1e293b; --code-br:#334155;
+  --hint-bg:#f0f9ff; --sdd-bg:#f0fdfa; --pre-bg:#fffdf5; --goal-bg:#eff6ff;
+  --sb:272px;
+  --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --navy:#0b1b2e; --navy-mid:#16304c; --navy-light:#1f3f63;
+    --accent:#60a5fa; --accent-light:#93c5fd; --teal:#2dd4bf;
+    --amber:#fbbf24; --amber-bg:#2a2212; --amber-br:#4a3a16;
+    --red:#f87171; --red-bg:#2d1618;
+    --green:#4ade80;
+    --bg:#0d1420; --card:#151e2d;
+    --g100:#1b2636; --g200:#2a3647; --g300:#3d4a5e; --g400:#8b98ab;
+    --g500:#a3b0c2; --g600:#c0cada; --g700:#d6deea; --g800:#e8edf5; --g900:#f4f7fb;
+    --code-bg:#0a1018; --code-head:#141d2a; --code-br:#263244;
+    --hint-bg:#111f2e; --sdd-bg:#0f2220; --pre-bg:#201d11; --goal-bg:#101e2f;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',sans-serif;
+  background:var(--bg);color:var(--g800);line-height:1.8;display:flex;min-height:100vh}
+
+/* ── サイドバー ── */
+#sidebar{width:var(--sb);min-width:var(--sb);background:var(--navy);height:100vh;
+  position:sticky;top:0;overflow-y:auto}
+.sb-logo{padding:22px 20px 16px;border-bottom:1px solid var(--navy-light)}
+.sb-logo .bdg{display:inline-block;background:var(--accent);color:#06121f;font-size:10px;
+  font-weight:700;letter-spacing:.08em;padding:2px 8px;border-radius:3px;margin-bottom:8px}
+.sb-logo h1{font-size:14px;font-weight:700;color:#fff;line-height:1.4}
+.sb-logo p{font-size:11px;color:#9fb0c6;margin-top:4px}
+.pbar{height:3px;background:var(--navy-light)}
+.pfill{height:100%;background:var(--accent);transition:width .3s;width:9%}
+.dref{padding:12px 14px;margin:12px 8px 4px;background:rgba(0,0,0,.25);
+  border-radius:6px;border-left:3px solid var(--accent)}
+.dref-t{font-size:10px;font-weight:700;color:var(--accent-light);letter-spacing:.06em;margin-bottom:6px}
+.dref-b{font-size:10.5px;color:#9fb0c6;line-height:1.95;font-family:var(--mono)}
+.dref-b span{color:#e2e8f0}
+.pgroup{padding:10px 0}
+.plabel{font-size:10px;font-weight:700;letter-spacing:.1em;color:#7d8da3;
+  text-transform:uppercase;padding:0 20px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:7px 20px;font-size:13px;
+  color:#9fb0c6;cursor:pointer;border-left:3px solid transparent;transition:all .15s}
+.nav-item:hover{background:var(--navy-mid);color:#fff;border-left-color:var(--navy-light)}
+.nav-item.active{background:var(--navy-mid);color:#fff;border-left-color:var(--accent)}
+.nav-item .n{font-size:10px;font-weight:700;background:var(--navy-light);color:#cbd5e1;
+  width:22px;height:22px;border-radius:4px;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0}
+.nav-item.active .n{background:var(--accent);color:#06121f}
+
+/* ── モバイル用ナビ ── */
+#mobnav{display:none;position:sticky;top:0;z-index:50;background:var(--navy);
+  padding:10px 16px;align-items:center;gap:10px}
+#mobnav .mtitle{font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+#mobnav select{flex:1;min-width:0;font-family:inherit;font-size:13px;padding:6px 8px;
+  border-radius:6px;border:1px solid var(--navy-light);background:var(--navy-mid);color:#fff}
+
+/* ── メイン ── */
+#main{flex:1;min-width:0}
+.chapter{display:none;padding:48px 56px 64px;max-width:900px;animation:fi .2s ease}
+.chapter.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.ch-head{border-bottom:2px solid var(--g200);padding-bottom:24px;margin-bottom:32px}
+.ch-head .tag{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--g500);text-transform:uppercase}
+.ch-head .num{font-size:14px;color:var(--g400);margin:8px 0 6px}
+.ch-head h2{font-size:30px;font-weight:800;color:var(--g900);letter-spacing:-.02em;line-height:1.25}
+.ch-sum{margin-top:14px;font-size:15px;color:var(--g600);line-height:1.85}
+.ch-sum b{color:var(--g900)}
+.section{margin-bottom:38px}
+.st{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--g400);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.st::after{content:'';flex:1;height:1px;background:var(--g200)}
+.h3{font-size:17px;font-weight:700;color:var(--g900);margin:26px 0 10px}
+p.x{font-size:14.5px;color:var(--g700);line-height:1.9;margin-bottom:12px}
+p.x b{color:var(--g900);font-weight:700}
+code{font-family:var(--mono);font-size:.86em;background:var(--g100);color:var(--red);
+  padding:1px 6px;border-radius:4px}
+
+/* ── ゴールボックス ── */
+.goalbox{background:var(--goal-bg);border:1px solid var(--g200);border-radius:12px;
+  padding:18px 22px;margin-bottom:26px}
+.goalbox .gh{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:12px}
+.goalbox ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.goalbox li{font-size:14px;color:var(--g700);display:flex;gap:9px;line-height:1.7}
+.goalbox li::before{content:'✓';color:var(--green);font-weight:700;flex-shrink:0}
+
+/* ── 前提知識 ── */
+.pre{background:var(--pre-bg);border:1px solid var(--amber-br);border-radius:12px;
+  padding:20px 22px;margin-bottom:26px}
+.pre-h{font-size:13px;font-weight:700;color:var(--amber);margin-bottom:14px}
+.pi{margin-bottom:16px}.pi:last-child{margin-bottom:0}
+.pi .t{font-size:14.5px;font-weight:700;color:var(--g900);margin-bottom:4px}
+.pi .d{font-size:13.5px;color:var(--g600);line-height:1.85}
+.pi .d b{color:var(--g900)}
+.pi .a{font-size:12.5px;color:var(--teal);background:var(--sdd-bg);border-radius:6px;
+  padding:6px 11px;margin-top:6px;display:inline-block;line-height:1.6}
+
+/* ── 用語カード ── */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tc{background:var(--card);border:1px solid var(--g200);border-radius:10px;padding:16px 18px}
+.tc .n{font-size:14px;font-weight:700;color:var(--g900);margin-bottom:5px}
+.tc .r{font-size:10.5px;font-weight:700;color:var(--teal);text-transform:uppercase;
+  letter-spacing:.04em;margin-bottom:6px}
+.tc .d{font-size:13px;color:var(--g600);line-height:1.75}
+
+/* ── OS別タブ ── */
+.etabs{display:flex;gap:4px;border-bottom:1px solid var(--g200);margin-top:14px;flex-wrap:wrap}
+.etab{padding:8px 15px;font-size:12.5px;font-weight:600;color:var(--g500);cursor:pointer;
+  border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:none;
+  font-family:inherit;transition:all .15s}
+.etab:hover{color:var(--g900);background:var(--g100)}
+.etab.active{color:var(--accent);background:var(--card);border-color:var(--g200);
+  border-bottom:1px solid var(--card);margin-bottom:-1px}
+.epanel{display:none;padding:14px 2px 2px}
+.epanel.active{display:block}
+
+/* ── ステップ ── */
+.steps{display:flex;flex-direction:column}
+.step{display:flex;gap:16px;position:relative}
+.step:not(:last-child)::before{content:'';position:absolute;left:15px;top:36px;bottom:0;
+  width:1px;background:var(--g200)}
+.snum{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;
+  font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  margin-top:2px;position:relative;z-index:1}
+.sbody{flex:1;padding-bottom:28px;min-width:0}
+.stitle{font-size:15.5px;font-weight:700;color:var(--g800);margin-bottom:6px}
+.sd{font-size:13.5px;color:var(--g600);line-height:1.9;margin-bottom:8px}
+.sd b{color:var(--g900)}
+
+/* ── コードブロック ── */
+.cb{background:var(--code-bg);border-radius:8px;margin:12px 0;overflow:hidden;
+  border:1px solid var(--code-br)}
+.ch-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;
+  background:var(--code-head);border-bottom:1px solid var(--code-br);gap:10px;flex-wrap:wrap}
+.clang{font-size:10.5px;font-weight:700;color:#94a3b8;letter-spacing:.05em;
+  text-transform:uppercase;flex-shrink:0}
+.cfile{font-size:11px;color:#8b98ab;font-family:var(--mono);text-align:right}
+.cwhere{font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;flex-shrink:0;white-space:nowrap}
+.w-host{background:#1e3a5f;color:#93c5fd}
+.w-cont{background:#134e4a;color:#5eead4}
+.w-edit{background:#3f2a73;color:#c4b5fd}
+.cb pre{padding:16px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;
+  line-height:1.75;color:#e2e8f0}
+.cb pre .kw{color:#c084fc}.cb pre .str{color:#4ade80}.cb pre .cm{color:#7d8ba1}
+.cb pre .fn{color:#60a5fa}.cb pre .cl{color:#fbbf24}.cb pre .nm{color:#fb923c}
+
+/* ── 補足ボックス ── */
+.hint,.warn,.sdd,.note,.err{border-left:3px solid;padding:13px 16px;border-radius:0 6px 6px 0;
+  font-size:13.5px;color:var(--g700);margin:12px 0;line-height:1.85}
+.hint{border-color:var(--accent);background:var(--hint-bg)}.hint b{color:var(--accent)}
+.warn{border-color:var(--amber);background:var(--amber-bg)}.warn b{color:var(--amber)}
+.sdd{border-color:var(--teal);background:var(--sdd-bg)}.sdd b{color:var(--teal)}
+.note{border-color:var(--g400);background:var(--g100)}.note b{color:var(--g600)}
+.err{border-color:var(--red);background:var(--red-bg)}.err b{color:var(--red)}
+
+/* ── チェックリスト ── */
+.ck{list-style:none;display:flex;flex-direction:column;gap:8px}
+.ck li{display:flex;gap:10px;font-size:13.5px;color:var(--g700);background:var(--card);
+  border:1px solid var(--g200);border-radius:6px;padding:11px 14px;line-height:1.7}
+.ck li::before{content:'□';color:var(--g300);font-size:16px;flex-shrink:0}
+
+/* ── ミニ練習 ── */
+.pr{background:var(--amber-bg);border:1px dashed var(--amber-br);border-radius:10px;
+  padding:16px 18px;margin:14px 0}
+.pr-h{font-size:12px;font-weight:700;color:var(--amber);letter-spacing:.05em;margin-bottom:8px}
+.pr p{font-size:13.5px;color:var(--g700);line-height:1.9}
+
+/* ── 一覧表 ── */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{background:var(--navy);color:#fff;padding:10px 14px;text-align:left;
+  font-size:12px;font-weight:700}
+.tbl th:first-child{border-radius:6px 0 0 0}.tbl th:last-child{border-radius:0 6px 0 0}
+.tbl td{padding:10px 14px;border-top:1px solid var(--g200);vertical-align:top;line-height:1.7}
+.tbl td:first-child{font-weight:700;color:var(--g900)}
+.tbl tr:nth-child(even) td{background:var(--g100)}
+
+/* ── ブラウザ風モック ── */
+.mock{border:1px solid var(--g300);border-radius:10px;overflow:hidden;margin:14px 0;
+  background:var(--card)}
+.mock-bar{background:var(--g100);padding:8px 12px;display:flex;align-items:center;gap:8px;
+  border-bottom:1px solid var(--g200)}
+.mock-dot{width:9px;height:9px;border-radius:50%;background:var(--g300)}
+.mock-url{flex:1;background:var(--card);border:1px solid var(--g200);border-radius:5px;
+  padding:3px 10px;font-size:11px;color:var(--g500);font-family:var(--mono)}
+.mock-body{padding:20px;font-size:13px;color:var(--g700);min-height:80px}
+.mock-cap{font-size:11.5px;color:var(--g500);text-align:center;margin:-6px 0 14px}
+
+/* ── ファイルツリー ── */
+.tree{background:var(--code-bg);border:1px solid var(--code-br);border-radius:8px;
+  padding:16px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.85;
+  color:#cbd5e1;overflow-x:auto;margin:12px 0}
+.tree .d{color:#60a5fa;font-weight:700}
+.tree .c{color:#7d8ba1}
+.tree .h{color:#fbbf24}
+
+/* ── 流れ図 ── */
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0;padding:16px;
+  background:var(--card);border:1px solid var(--g200);border-radius:10px}
+.fnode{background:var(--goal-bg);border:1px solid var(--g200);border-radius:8px;padding:9px 13px;
+  font-size:12.5px;font-weight:600;color:var(--accent);text-align:center;line-height:1.4}
+.fnode.m{background:var(--sdd-bg);border-color:var(--g200);color:var(--teal)}
+.fnode.v{background:var(--amber-bg);border-color:var(--amber-br);color:var(--amber)}
+.fnode.db{background:var(--g100);border-color:var(--g300);color:var(--g600)}
+.fnode span{font-weight:400;font-size:11px;opacity:.85}
+.farr{color:var(--g400);font-size:16px;flex-shrink:0}
+
+/* ── 前後ナビ ── */
+.pnav{display:flex;justify-content:space-between;gap:10px;margin-top:44px;padding-top:24px;
+  border-top:1px solid var(--g200)}
+.nb{padding:10px 18px;background:var(--card);border:1px solid var(--g200);border-radius:8px;
+  font-size:13px;color:var(--g600);cursor:pointer;font-family:inherit;transition:all .15s}
+.nb:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--hint-bg)}
+.nb:disabled{opacity:.35;cursor:not-allowed}
+
+/* ── 執筆待ちの章 ── */
+.todo{background:var(--g100);border:1px dashed var(--g300);border-radius:10px;
+  padding:20px 22px;font-size:13.5px;color:var(--g600);line-height:1.9}
+.todo b{color:var(--g900)}
+
+@media(max-width:860px){
+  #sidebar{display:none}
+  #mobnav{display:flex}
+  .chapter{padding:24px 20px 48px}
+  .tgrid{grid-template-columns:1fr}
+  .ch-head h2{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sb-logo">
+    <div class="bdg">CURRICULUM</div>
+    <h1>バックエンド開発<br>カリキュラム</h1>
+    <p>Rails 8 · Docker · SDD</p>
+  </div>
+  <div class="pbar"><div class="pfill" id="pf"></div></div>
+  <div class="dref">
+    <div class="dref-t">DOCKER QUICK REF</div>
+    <div class="dref-b">
+      起動 <span>compose up</span><br>
+      停止 <span>compose down</span><br>
+      実行 <span>compose exec web …</span><br>
+      対話 <span>… web rails c</span><br>
+      ログ <span>compose logs -f web</span>
+    </div>
+  </div>
+  <div class="pgroup">
+    <div class="plabel">はじめに</div>
+    <div class="nav-item active" data-ch="0"><span class="n">—</span>概要・進め方・環境</div>
+  </div>
+  <div class="pgroup">
+    <div class="plabel">Phase 1 — 基礎</div>
+    <div class="nav-item" data-ch="1"><span class="n">1</span>環境構築とGitHub</div>
+    <div class="nav-item" data-ch="2"><span class="n">2</span>Toyアプリ（MVC入門）</div>
+    <div class="nav-item" data-ch="3"><span class="n">3</span>静的ページとテスト</div>
+    <div class="nav-item" data-ch="4"><span class="n">4</span>Rails風味のRuby</div>
+  </div>
+  <div class="pgroup">
+    <div class="plabel">Phase 2 — ユーザー機能</div>
+    <div class="nav-item" data-ch="5"><span class="n">5</span>ビューとレイアウト</div>
+    <div class="nav-item" data-ch="6"><span class="n">6</span>Userモデル</div>
+    <div class="nav-item" data-ch="7"><span class="n">7</span>認証（Devise）とE2E</div>
+    <div class="nav-item" data-ch="8"><span class="n">8</span>認可とユーザー管理</div>
+  </div>
+  <div class="pgroup">
+    <div class="plabel">付録</div>
+    <div class="nav-item" data-ch="20"><span class="n">A</span>困ったときは</div>
+    <div class="nav-item" data-ch="21"><span class="n">B</span>ファイル構成</div>
+    <div class="nav-item" data-ch="22"><span class="n">C</span>用語集</div>
+  </div>
+</nav>
+
+<div id="mobnav">
+  <span class="mtitle">カリキュラム</span>
+  <select id="mobsel" aria-label="章を選ぶ">
+    <option value="0">概要・進め方・環境</option>
+    <option value="1">第1章 環境構築とGitHub</option>
+    <option value="2">第2章 Toyアプリ（MVC入門）</option>
+    <option value="3">第3章 静的ページとテスト</option>
+    <option value="4">第4章 Rails風味のRuby</option>
+    <option value="5">第5章 ビューとレイアウト</option>
+    <option value="6">第6章 Userモデル</option>
+    <option value="7">第7章 認証（Devise）とE2E</option>
+    <option value="8">第8章 認可とユーザー管理</option>
+    <option value="20">付録A 困ったときは</option>
+    <option value="21">付録B ファイル構成</option>
+    <option value="22">付録C 用語集</option>
+  </select>
+</div>
+
+<main id="main">
+
+<!-- ═══ 概要 ═══ -->
+<div class="chapter active" id="ch-0">
+<div class="ch-head">
+  <div class="tag">はじめに</div>
+  <div class="num">Backend Curriculum</div>
+  <h2>このカリキュラムについて</h2>
+  <p class="ch-sum">プログラミング未経験から、Ruby on Rails でチーム開発の即戦力になるまでを目指す教材です。環境は Docker で統一し、進め方は「作る前に仕様を書く」SDD を採用します。手を動かす前に、まずここを読んでください。</p>
+</div>
+
+<div class="goalbox">
+  <div class="gh">このカリキュラムを終えたとき、できるようになっていること</div>
+  <ul>
+    <li>ユーザー登録・ログイン・権限管理を備えた Web アプリを、ゼロから自力で作れる</li>
+    <li>Docker で開発環境を立ち上げ、チームメンバーと同じ環境で作業できる</li>
+    <li>Git / GitHub でブランチを切り、Pull Request でレビューを受けられる</li>
+    <li>エラーが出たときに、ログを読んで自分で原因を特定できる</li>
+    <li>「何を作るか」を仕様として書いてから実装する習慣が身についている</li>
+  </ul>
+</div>
+
+<div class="section">
+<div class="st">本カリキュラムで使う技術</div>
+<p class="x">最初に道具を固定します。「なぜこれを使うのか」は各章で都度説明するので、今は眺めるだけで構いません。<b>知らない単語だらけでも問題ありません</b>——それが普通です。</p>
+<table class="tbl">
+<thead><tr><th>分類</th><th>使うもの</th><th>ひとことで言うと</th></tr></thead>
+<tbody>
+<tr><td>言語</td><td>Ruby 3.3</td><td>アプリを書くための言葉。読みやすさに定評がある</td></tr>
+<tr><td>フレームワーク</td><td>Ruby on Rails 8.1</td><td>Webアプリの骨組み。よく使う部品が最初から揃っている</td></tr>
+<tr><td>開発環境</td><td>Docker / Docker Compose</td><td>PCを汚さずに、全員同じ環境を再現する箱</td></tr>
+<tr><td>エディタ</td><td>VS Code</td><td>コードを書く道具</td></tr>
+<tr><td>バージョン管理</td><td>Git / GitHub</td><td>コードの履歴管理と、チームでの共同作業の土台</td></tr>
+<tr><td>データベース</td><td>PostgreSQL 16</td><td>データを保存しておく場所</td></tr>
+<tr><td>画面</td><td>ERB / Tailwind CSS / Hotwire</td><td>見た目を作る仕組み。JSをほぼ書かずに動きをつける</td></tr>
+<tr><td>認証</td><td>Devise</td><td>ログイン機能をまとめて提供してくれる部品</td></tr>
+<tr><td>認可</td><td>Pundit</td><td>「誰が何をしてよいか」のルールを管理する部品</td></tr>
+<tr><td>テスト</td><td>RSpec / FactoryBot / Capybara</td><td>作ったものが仕様どおり動くか自動で確認する道具</td></tr>
+<tr><td>仕様書</td><td>モデル定義 YAML</td><td>作る前に「何を作るか」を書いておく紙</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">
+<div class="st">進め方 — なぜ TDD ではなく SDD なのか</div>
+<p class="x">Rails チュートリアル本家は <b>TDD（テスト駆動開発）</b> で進みます。「先にテストを書き、それを通すコードを書く」という手法です。優れた手法ですが、初学者にとっては<b>「テストの書き方」と「アプリの作り方」を同時に覚える</b>ことになり、負荷がかなり高くなります。</p>
+<p class="x">本カリキュラムは <b>SDD（仕様駆動開発 / Spec-Driven Development）</b> を採用します。やることは単純で、<b>「何を作るか」を先に YAML ファイルに書き、それを見ながら実装する</b>だけです。</p>
+
+<div class="flow">
+  <div class="fnode">① 仕様を書く<br><span>docs/specs/*.yml</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">② 実装する<br><span>model / controller / view</span></div>
+  <div class="farr">→</div>
+  <div class="fnode v">③ 確かめる<br><span>画面 + テスト</span></div>
+</div>
+
+<div class="h3">なぜ仕様を先に書くのか</div>
+<p class="x"><b>1. 実装で迷わなくなる。</b>「このカラム必要だっけ？」と手を止める回数が激減します。仕様に書いてあるものを作るだけです。</p>
+<p class="x"><b>2. あとから読み返せる。</b>3ヶ月後の自分やチームメンバーが「なぜこの設計なのか」を追えます。コードだけでは意図が残りません。</p>
+<p class="x"><b>3. AI に実装を任せやすい。</b>仕様 YAML をそのまま渡せば、AI は正確なコードを出せます。曖昧な口頭指示より精度が上がります。</p>
+
+<div class="sdd"><b>DDD（ドメイン駆動設計）との関係：</b>書く仕様は「モデル定義」＝<b>そのサービスが扱う"もの"の定義</b>です。ユーザーとは何か、投稿とは何か、どんなルールを持つか。これを中心に据えて設計するのが DDD の考え方で、本カリキュラムの仕様 YAML はその入口にあたります。難しい理論は扱わず、「まずドメイン（＝扱う対象）を言葉にする」ところから始めます。</div>
+
+<div class="note"><b>テストは捨てません。</b>SDD では仕様が「設計図」、テストが「検算」です。網羅的にテストを書くことは目指しませんが、要所で「仕様どおり動いているか」を自動確認する使い方を第3章以降で扱います。</div>
+</div>
+
+<div class="section">
+<div class="st">まず「ターミナル」を開けるようになる</div>
+<p class="x">このカリキュラムでは、コマンドを打つ場面が頻繁に出てきます。その入力先が <b>ターミナル</b>（黒い画面）です。教材によっては「シェル」「コンソール」「bash」とも呼ばれますが、<b>ほぼ同じものを指している</b>と考えて構いません。</p>
+<p class="x">コードブロックの右上には、そのコマンドを<b>どこで打つか</b>を必ず表示しています。3種類あります。</p>
+<table class="tbl">
+<thead><tr><th>表示</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><span class="cwhere w-host">ホスト</span></td><td>自分のPCのターミナルで打つ（Docker の外側）</td></tr>
+<tr><td><span class="cwhere w-cont">コンテナ内</span></td><td>Docker の箱の中で動かす。<code>docker compose exec …</code> の形になる</td></tr>
+<tr><td><span class="cwhere w-edit">エディタ</span></td><td>コマンドではなく、VS Code でファイルを編集する</td></tr>
+</tbody>
+</table>
+
+<div class="etabs">
+  <button class="etab active" data-env="mac">macOS</button>
+  <button class="etab" data-env="wsl">Windows WSL</button>
+  <button class="etab" data-env="win">Windows ネイティブ</button>
+</div>
+<div class="epanel active" data-env="mac">
+  <p class="x"><b>ターミナルの開き方：</b><code>command + スペース</code> で Spotlight を開き、「ターミナル」と入力して Enter。またはアプリケーション → ユーティリティ → ターミナル.app。</p>
+  <p class="x">開くと <code>ユーザー名@Mac ~ %</code> のような表示が出ます。この <code>%</code> の後ろにコマンドを打ちます。</p>
+</div>
+<div class="epanel" data-env="wsl">
+  <p class="x"><b>WSL とは：</b>Windows の中で Linux（Ubuntu）を動かす仕組みです。Docker と相性がよく、Mac / Linux 向けの情報がそのまま使えるため、<b>Windows ユーザーにはこの方式を推奨します</b>。</p>
+  <p class="x"><b>導入：</b>スタートメニューで「PowerShell」を右クリック →「管理者として実行」→ <code>wsl --install</code> を実行 → PC を再起動。</p>
+  <p class="x"><b>ターミナルの開き方：</b>スタートメニューから「Ubuntu」を起動。<code>ユーザー名@PC名:~$</code> と出れば成功です。この <code>$</code> の後ろに打ちます。</p>
+</div>
+<div class="epanel" data-env="win">
+  <p class="x"><b>ターミナルの開き方：</b>スタートメニューで「PowerShell」と入力して起動。<code>PS C:\Users\名前&gt;</code> と表示されます。この <code>&gt;</code> の後ろに打ちます。</p>
+  <p class="x"><b>この方式について：</b>WSL を使わず Docker Desktop を直接操作します。動作しますが、パスの書き方や改行コードで数か所つまずきやすい箇所があるため、各章で注意点を明示します。</p>
+  <div class="warn"><b>最初に設定してほしいこと：</b>VS Code の右下にある改行コード表示を <code>CRLF</code> から <code>LF</code> に変更してください。これをしないと、Docker の中でスクリプトが動かないエラーに遭遇します。</div>
+</div>
+</div>
+
+<div class="section">
+<div class="st">章の進み方</div>
+<table class="tbl">
+<thead><tr><th>章</th><th>内容</th><th>この章で作るもの</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>環境構築と GitHub</td><td>動く Rails アプリの土台</td></tr>
+<tr><td>2</td><td>Toy アプリ（MVC 入門）</td><td>使い捨ての練習用 CRUD アプリ</td></tr>
+<tr><td>3</td><td>静的ページとテスト</td><td>トップページ・About ページ</td></tr>
+<tr><td>4</td><td>Rails 風味の Ruby</td><td>（文法の整理回。成果物なし）</td></tr>
+<tr><td>5</td><td>ビューとレイアウト</td><td>共通ヘッダー・フッター付きの画面</td></tr>
+<tr><td>6</td><td>User モデル</td><td>ユーザーのデータ構造とルール</td></tr>
+<tr><td>7</td><td>認証（Devise）と E2E</td><td>新規登録・ログイン・ログアウト機能</td></tr>
+<tr><td>8</td><td>認可とユーザー管理</td><td>ユーザー一覧・プロフィール編集・権限管理</td></tr>
+</tbody>
+</table>
+<div class="hint"><b>デプロイについて：</b>作ったアプリをインターネットに公開する作業は、この教材では<b>任意</b>とします。初学者が序盤でインフラまで踏み込むと負荷が高すぎるためです。</div>
+</div>
+
+<div class="pnav"><button class="nb" disabled>← 前へ</button><button class="nb" onclick="go(1)">第1章へ →</button></div>
+</div>
+
+<!-- ═══ 第1章 ═══ -->
+<div class="chapter" id="ch-1">
+<div class="ch-head">
+  <div class="tag">Phase 1 — 基礎</div>
+  <div class="num">第 1 章</div>
+  <h2>環境構築と GitHub</h2>
+  <p class="ch-sum">アプリを作る前の土台を整えます。コードの保管庫を GitHub に用意し、Rails が動く環境を Docker の箱の中に作り、最初のページを表示するところまでを行います。<b>自分の PC には Ruby を一切インストールしません</b>。</p>
+</div>
+
+<div class="goalbox">
+  <div class="gh">この章が終わると、できるようになること</div>
+  <ul>
+    <li>GitHub にリポジトリを作り、自分のコードを push できる</li>
+    <li>Docker で Rails が動く環境を立ち上げられる</li>
+    <li>ブラウザで <code>localhost:3000</code> を開き、自分が作ったページを表示できる</li>
+    <li>「ホストで打つコマンド」と「コンテナ内で打つコマンド」を区別できる</li>
+  </ul>
+</div>
+
+<div class="pre">
+<div class="pre-h">この章の前に知っておきたいこと</div>
+<div class="pi">
+  <div class="t">Ruby（ルビー）とは</div>
+  <div class="d">日本で生まれたプログラミング言語です。英語の文章に近い書き心地で、初心者でも読み書きしやすいのが特徴。今回のアプリを動かす「言葉」にあたります。</div>
+</div>
+<div class="pi">
+  <div class="t">Ruby on Rails（レイルズ）とは</div>
+  <div class="d">Ruby で Web アプリを作るための<b>フレームワーク</b>（骨組み・土台）です。データベースへの保存、URL の振り分け、画面の生成といった「Web アプリなら必ず必要になる処理」が最初から用意されているため、少ないコードで本格的なアプリが作れます。</div>
+  <span class="a">たとえるなら：料理のミールキット。材料と手順が揃っているので、ゼロから作るより速く確実に完成する</span>
+</div>
+<div class="pi">
+  <div class="t">Git（ギット）と GitHub（ギットハブ）とは</div>
+  <div class="d"><b>Git</b> は、コードの変更履歴を記録する仕組みそのものです。「いつ・誰が・どこを・なぜ変えたか」がすべて残ります。<b>GitHub</b> は、その Git をインターネット上で使えるようにしたサービス。チーム全員がここにコードを持ち寄って共同作業します。</div>
+  <span class="a">たとえるなら：コード専用の「Google ドライブ ＋ 全変更履歴 ＋ レビュー機能」</span>
+</div>
+<div class="pi">
+  <div class="t">Docker（ドッカー）とは</div>
+  <div class="d">アプリを動かすのに必要なもの一式（Ruby のバージョン、データベース、各種ライブラリ）を<b>コンテナ</b>という箱にまとめる技術です。箱ごと配れば誰の PC でも全く同じ環境が再現できるため、「自分の環境では動くのに他の人の環境では動かない」というトラブルが起きません。</div>
+  <span class="a">たとえるなら：どこに持っていっても同じ味を出せる「冷凍された完成品キッチン」</span>
+</div>
+<div class="pi">
+  <div class="t">なぜ Docker を使うのか（rbenv を使わない理由）</div>
+  <div class="d">Ruby を直接 PC に入れる方法（rbenv など）もありますが、① PC の環境を汚す ② メンバー間でバージョンがずれる ③ OS ごとに手順が変わる、という問題があります。Docker ならこの3つがまとめて解決します。実務でも Docker が主流です。</div>
+</div>
+</div>
+
+<div class="section">
+<div class="st">完成イメージ</div>
+<p class="x">この章を終えると、ブラウザで次のような画面が表示できる状態になります。</p>
+<div class="mock">
+  <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000</div></div>
+  <div class="mock-body">
+    <div style="font-size:20px;font-weight:700;margin-bottom:8px;color:var(--g900)">Sample App</div>
+    <div style="font-size:13px;color:var(--g600)">Hello, world! この画面が出れば環境構築は成功です。</div>
+  </div>
+</div>
+<div class="mock-cap">▲ 第1章のゴール：自分で作ったページが表示される</div>
+</div>
+
+<div class="section">
+<div class="st">事前準備（OS ごとに異なるのはここだけ）</div>
+<p class="x">最初に、お使いの PC に応じた準備をします。ここを越えれば、以降のコマンドはほぼ共通です。</p>
+<div class="etabs">
+  <button class="etab active" data-env="mac">macOS</button>
+  <button class="etab" data-env="wsl">Windows WSL</button>
+  <button class="etab" data-env="win">Windows ネイティブ</button>
+</div>
+<div class="epanel active" data-env="mac">
+  <p class="x">① <b>Docker Desktop for Mac</b> を公式サイトからダウンロードしてインストールし、起動しておきます（メニューバーにクジラのアイコンが出れば起動中）。<br>② <b>VS Code</b> をインストールします。<br>③ ターミナルは標準の「ターミナル.app」を使います。<br>④ ターミナルで <code>git --version</code> と打ちます。Git が入っていなければインストールを促す画面が出るので、「インストール」を選びます。</p>
+</div>
+<div class="epanel" data-env="wsl">
+  <p class="x">① PowerShell を<b>管理者として実行</b>し <code>wsl --install</code> → 再起動。<br>② <b>Docker Desktop for Windows</b> をインストールし、Settings → General で「Use the WSL 2 based engine」にチェックが入っていることを確認。<br>③ VS Code に拡張機能「WSL」を追加します。<br>④ 以降のコマンドはすべて <b>WSL のターミナル（Ubuntu）</b> に打ちます。Git は Ubuntu に最初から入っています。</p>
+  <div class="warn"><b>重要：</b>プロジェクトは必ず <b>WSL 側</b> の <code>/home/ユーザー名/</code> 配下に作ってください。Windows 側（<code>/mnt/c/…</code>）に置くとファイルの読み書きが極端に遅くなり、コード変更が画面に反映されなくなります。</div>
+</div>
+<div class="epanel" data-env="win">
+  <p class="x">① <b>Docker Desktop for Windows</b> をインストールして起動します。<br>② VS Code をインストールします。<br>③ <b>Git for Windows</b> を公式サイトからインストールします（設定はすべて初期値のままで構いません）。<br>④ コマンドは <b>PowerShell</b> に打ちます。</p>
+  <div class="warn"><b>改行コードに注意：</b>新しく作るファイルは、VS Code 右下の改行コードの表示が <code>LF</code> になっているか確認してください。<code>CRLF</code> のままだと、コンテナ内でスクリプトが動かないエラーになります。設定の「Files: Eol」を <code>\n</code> にしておくと、新規ファイルが最初から <code>LF</code> になります。</div>
+</div>
+</div>
+
+<div class="section">
+<div class="st">実装ステップ</div>
+<div class="steps">
+
+<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="stitle">GitHub アカウントを用意し、リポジトリを作る</div>
+<div class="sd">まずコードの保管庫（<b>リポジトリ</b>）を用意します。手を動かす前の土台づくりです。</div>
+<div class="sd">
+① <code>github.com</code> にアクセスし、アカウントがなければ「Sign up」から無料登録します。<br>
+② ログイン後、画面右上の <b>＋</b> をクリックし、<b>New repository</b> を選びます。<br>
+③ <b>Repository name</b> に <code>sample_app</code> と入力します。<br>
+④ 公開範囲は <b>Private</b>（自分だけが見られる）を選びます。<br>
+⑤ <b>「Add a README file」にはチェックを入れません。</b>あとで手元から送り込むため、空のリポジトリにしておく必要があります。<br>
+⑥ <b>Create repository</b> をクリック。表示される <code>git@github.com:ユーザー名/sample_app.git</code> という文字列を控えておきます。
+</div>
+</div></div>
+
+<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="stitle">SSH 鍵を作って GitHub に登録する</div>
+<div class="sd">自分の PC と GitHub が安全に通信するための「鍵」を作ります。<b>初回だけ必要な作業</b>です。パスワードを毎回入力せずに済むようになります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre><span class="cm"># 鍵を作る（メールアドレスは GitHub 登録のものを使う）</span>
+ssh-keygen -t ed25519 -C <span class="str">"your_email@example.com"</span>
+<span class="cm"># → 3回ほど Enter を押すだけでOK</span>
+
+<span class="cm"># 公開鍵の中身を表示してコピーする</span>
+cat ~/.ssh/id_ed25519.pub</pre></div>
+<div class="sd">表示された <code>ssh-ed25519 AAAA…</code> という文字列をすべてコピーし、GitHub の <b>Settings → SSH and GPG keys → New SSH key</b> に貼り付けて保存します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre><span class="cm"># 接続できるか確認</span>
+ssh -T git@github.com
+<span class="cm"># → "Hi ユーザー名! You've successfully authenticated" と出れば成功</span></pre></div>
+</div></div>
+
+<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="stitle">作業フォルダを作り、Docker の設定ファイルを置く</div>
+<div class="sd">手元に作業用フォルダを作り、Docker に「どんな環境を用意してほしいか」を伝えるファイルを2つ作ります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>mkdir sample_app
+cd sample_app
+code .      <span class="cm"># このフォルダを VS Code で開く</span></pre></div>
+<div class="note"><b>WSL の場合：</b><code>code .</code> を WSL のターミナルで実行すると、VS Code が「WSL に接続した状態」で開きます。左下に緑色の「WSL: Ubuntu」と出ていれば正しい状態です。</div>
+
+<div class="sd"><b>1つ目：Dockerfile</b>（環境そのものの設計図）。「Ruby 3.3 をベースに、作業用のユーザーを用意する」という指示書です。VS Code で新規ファイル <code>Dockerfile</code>（拡張子なし）を作り、次の内容を書きます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">dockerfile</span><span class="cwhere w-edit">エディタ</span><span class="cfile">Dockerfile</span></div><pre><span class="cm"># ベースにする環境（Ruby 3.3 と、ライブラリのビルドに必要な道具が入った Linux）</span>
+<span class="kw">FROM</span> ruby:3.3
+
+<span class="cm"># データベースに直接つなぐためのツールを入れる</span>
+<span class="kw">RUN</span> apt-get update -qq &amp;&amp; apt-get install -y postgresql-client \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+<span class="cm"># 作業用ユーザー「dev」を作る</span>
+<span class="cm"># （箱の中で作ったファイルが、自分の PC でも自分のものとして扱われるようにするため）</span>
+<span class="kw">ARG</span> UID=1000
+<span class="kw">ARG</span> GID=1000
+<span class="kw">RUN</span> groupadd -g ${GID} dev &amp;&amp; useradd -m -u ${UID} -g ${GID} dev \
+    &amp;&amp; mkdir -p /app &amp;&amp; chown -R dev:dev /app /usr/local/bundle
+<span class="kw">USER</span> dev
+
+<span class="cm"># 箱の中の作業場所を /app にする</span>
+<span class="kw">WORKDIR</span> /app
+
+<span class="kw">EXPOSE</span> 3000
+<span class="kw">CMD</span> [<span class="str">"bin/rails"</span>, <span class="str">"server"</span>, <span class="str">"-b"</span>, <span class="str">"0.0.0.0"</span>]</pre></div>
+
+<div class="sd"><b>2つ目：docker-compose.yml</b>（複数の箱をまとめて動かす指示書）。今回は「アプリ本体（web）」と「データベース（db）」の2つの箱を連携させます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docker-compose.yml</span></div><pre><span class="kw">services:</span>
+  <span class="cm"># ── データベースの箱 ──</span>
+  <span class="fn">db:</span>
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   <span class="cm"># データを箱の外に保存（箱を消しても残る）</span>
+
+  <span class="cm"># ── アプリ本体の箱 ──</span>
+  <span class="fn">web:</span>
+    build: .
+    <span class="cm"># 前回の起動の残骸を消してからサーバーを起動する</span>
+    command: bash -c <span class="str">"rm -f tmp/pids/server.pid &amp;&amp; bin/rails server -b 0.0.0.0"</span>
+    volumes:
+      - .:/app                          <span class="cm"># 手元のフォルダを箱の /app と共有</span>
+      - bundle_cache:/usr/local/bundle  <span class="cm"># インストールしたライブラリを保存</span>
+    ports:
+      - <span class="str">"3000:3000"</span>                    <span class="cm"># localhost:3000 でアクセスできるようにする</span>
+    depends_on:
+      - db                              <span class="cm"># db を先に起動する</span>
+
+<span class="kw">volumes:</span>
+  postgres_data:
+  bundle_cache:</pre></div>
+
+<div class="sd">2つのファイルを保存したら、環境を組み立てます（初回は数分かかります）。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose build</pre></div>
+<div class="sd"><b>ライブラリ（gem）の置き場所について：</b>Rails が使うライブラリは <code>bundle_cache</code> という保存領域に入ります。後の章で <code>Gemfile</code> にライブラリを追加したときは、<code>docker compose exec web bundle install</code> を実行してからサーバーを再起動します。</div>
+</div></div>
+
+<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="stitle">Rails 8 アプリの雛形を作る</div>
+<div class="sd">いよいよ Rails アプリを作ります。<b>自分の PC には Ruby を入れていない</b>ので、さきほど組み立てた web の箱を一時的に立ち上げて、その中で <code>rails new</code> を実行します。このコマンドは macOS・WSL・Windows ネイティブ（PowerShell）のどれでもそのまま使えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bash -c <span class="str">"gem install rails -v '~&gt; 8.1.0' &amp;&amp; rails new . --name=sample_app --database=postgresql --skip-test --skip-docker --skip-kamal --skip-ci"</span></pre></div>
+<div class="sd"><b>コマンドの意味：</b></div>
+<table class="tbl">
+<tr><th>部分</th><th>意味</th></tr>
+<tr><td><code>docker compose run --rm web</code></td><td>web の箱を一時的に立ち上げ、終わったら捨てる</td></tr>
+<tr><td><code>gem install rails -v '~&gt; 8.1.0'</code></td><td>箱の中に Rails 8.1 系をインストールする</td></tr>
+<tr><td><code>rails new .</code></td><td>今いるフォルダ（<code>.</code>）に Rails アプリの雛形を作る</td></tr>
+<tr><td><code>--name=sample_app</code></td><td>アプリ名を指定する（指定しないと箱の中のフォルダ名 <code>app</code> がアプリ名になってしまう）</td></tr>
+<tr><td><code>--database=postgresql</code></td><td>データベースに PostgreSQL を使う</td></tr>
+<tr><td><code>--skip-test</code></td><td>標準のテストの仕組みは入れない（第3章で RSpec を入れるため）</td></tr>
+<tr><td><code>--skip-docker</code></td><td>Rails が用意する本番用の Dockerfile を作らない（手順3で書いた Dockerfile が上書きされるのを防ぐ）</td></tr>
+<tr><td><code>--skip-kamal</code> <code>--skip-ci</code></td><td>本番公開用のツールと自動テスト用の設定を作らない（このカリキュラムでは使わない）</td></tr>
+</table>
+<div class="sd">最後に <code>Bundle complete!</code> などと表示されて止まれば成功です。VS Code の左側に <code>app</code> や <code>config</code> などのフォルダが増えているはずです。</div>
+<div class="sd">続いて、生成された <code>config/database.yml</code> の接続先を、Compose の db の箱に合わせます。<code>default:</code> の部分に3行を書き足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/database.yml</span></div><pre><span class="fn">default:</span> &amp;default
+  adapter: postgresql
+  encoding: unicode
+  host: db                <span class="cm"># ← 追加：Compose で定義した DB の箱の名前</span>
+  username: postgres      <span class="cm"># ← 追加</span>
+  password: password      <span class="cm"># ← 追加</span>
+  <span class="cm"># （この下の行は生成されたまま残す）</span></pre></div>
+</div></div>
+
+<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="stitle">データベースを作り、サーバーを起動する</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bin/rails db:create   <span class="cm"># データベースを作る</span>
+docker compose up                                 <span class="cm"># 起動！</span></pre></div>
+<div class="sd"><code>db:create</code> を実行すると <code>Created database 'sample_app_development'</code> と <code>Created database 'sample_app_test'</code> の2行が表示されます。開発用とテスト用の2つのデータベースが作られました。</div>
+<div class="hint"><b>確認：</b>ブラウザで <code>http://localhost:3000</code> を開き、Rails のロゴが入ったウェルカムページが表示されれば成功です。<b>この画面を見られたら、環境構築は9割終わっています。</b></div>
+<div class="note"><b>止め方：</b>ターミナルで <code>Ctrl + C</code>。完全に片付けたいときは <code>docker compose down</code>（データベースの中身は消えません）。</div>
+</div></div>
+
+<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="stitle">最初のページ（Hello World）を作る</div>
+<div class="sd">サーバーは起動したままにして、<b>別のターミナルをもう1つ開き</b>、<code>sample_app</code> フォルダに移動してから作業します。<code>docker compose exec web</code> は「いま動いている web の箱の中でコマンドを実行する」という意味です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate controller StaticPages home</pre></div>
+<div class="sd">このコマンドで、画面を表示するための部品一式が自動生成されます。次に、<code>localhost:3000</code> を開いたときにこのページが出るよう、URL の割り当てを設定します。<code>config/routes.rb</code> を開くと、自動で追加された <code>get "static_pages/home"</code> の行があります。その下に <code>root</code> の行を足します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/routes.rb</span></div><pre><span class="cl">Rails</span>.application.routes.draw <span class="kw">do</span>
+  get <span class="str">"static_pages/home"</span>   <span class="cm"># 自動で追加された行</span>
+  root <span class="str">"static_pages#home"</span>  <span class="cm"># 追加：トップページ = StaticPages の home</span>
+  <span class="cm"># （コメント行や他の行は生成されたまま残してよい）</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">最後に、表示される中身を書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/home.html.erb</span></div><pre>&lt;h1&gt;Sample App&lt;/h1&gt;
+&lt;p&gt;Hello, world! この画面が出れば環境構築は成功です。&lt;/p&gt;</pre></div>
+<div class="hint"><b>確認：</b>ブラウザを再読み込みして、書いた文字が表示されれば完了です。サーバーを再起動しなくても、保存した変更はすぐ反映されます。</div>
+</div></div>
+
+<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="stitle">GitHub へ push する</div>
+<div class="sd">ここまでの成果を、ステップ1で作った保管庫に送ります。<code>rails new</code> が Git の初期化（<code>git init</code>）まで済ませてくれているので、すぐに記録を始められます。</div>
+<div class="sd">Git を初めて使う PC では、記録に残す名前とメールアドレスを最初に1回だけ設定します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git config --global user.name <span class="str">"あなたの名前"</span>
+git config --global user.email <span class="str">"your_email@example.com"</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .                         <span class="cm"># 全ファイルを「送る候補」に入れる</span>
+git commit -m <span class="str">"Rails 8 on Docker の初期構築"</span>
+git remote add origin git@github.com:ユーザー名/sample_app.git
+git push -u origin main           <span class="cm"># GitHub へ送信</span></pre></div>
+<div class="sd"><b>用語：</b><code>add</code>＝送る候補に追加、<code>commit</code>＝手元に履歴を刻む、<code>push</code>＝GitHub へ送る。「箱詰め → ラベル貼り → 発送」の3段階と考えると覚えやすいです。</div>
+<div class="hint"><b>確認：</b>GitHub の <code>sample_app</code> のページを再読み込みし、<code>app</code> や <code>Dockerfile</code> などのファイルが並んでいれば完了です。</div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
+<div class="st">つまずきポイント</div>
+<div class="err"><b>「Cannot connect to the Docker daemon」と出る</b><br>Docker Desktop が起動していません。アプリを起動し、クジラのアイコンが安定するまで待ってから再実行してください。</div>
+<div class="err"><b>「port is already allocated」と出る</b><br>3000番ポートを他のアプリが使っています。<code>docker compose down</code> で既存のコンテナを止めるか、<code>docker-compose.yml</code> のポートを <code>"3001:3000"</code> に変えてください。</div>
+<div class="err"><b>VS Code でファイルを保存しようとすると「Permission denied」と出る（WSL）</b><br>WSL のユーザー番号が 1000 以外のときに起きます。ターミナルで <code>id -u</code> と <code>id -g</code> を実行し、表示された番号を <code>Dockerfile</code> の <code>ARG UID=</code> と <code>ARG GID=</code> に書いてから <code>docker compose build</code> し直してください。</div>
+<div class="err"><b>「rails new」で「Dockerfile を上書きしますか（Overwrite）」と聞かれる</b><br><code>--skip-docker</code> を付け忘れています。<code>n</code> を押すと、手順3で書いた Dockerfile が上書きされずに残ります。</div>
+<div class="err"><b>「could not connect to server」と DB エラーが出る</b><br><code>config/database.yml</code> の <code>host:</code> が <code>db</code> になっているか確認してください。<code>localhost</code> のままだと繋がりません。</div>
+<div class="hint"><b>エラーの読み方全般については付録 A「困ったときは」を参照してください。</b>エラーは失敗ではなく、コンピュータからの手紙です。読み方さえ分かれば怖くありません。</div>
+</div>
+
+<div class="section">
+<div class="st">完了チェックリスト</div>
+<ul class="ck">
+<li>GitHub に <code>sample_app</code> リポジトリを作成し、SSH で接続できた</li>
+<li><code>docker compose up</code> で <code>localhost:3000</code> にページが表示される</li>
+<li>自分で書いた「Hello, world!」がブラウザに表示された</li>
+<li><code>git push</code> して、GitHub 上でコードが見られる状態になった</li>
+<li>自分の PC に Ruby / rbenv を入れずにここまで来られた</li>
+<li>ホストで打つコマンドとコンテナ内で打つコマンドの違いが分かる</li>
+</ul>
+</div>
+
+<div class="pnav"><button class="nb" onclick="go(0)">← 概要へ</button><button class="nb" onclick="go(2)">第2章へ →</button></div>
+</div>
+
+<!-- ═══ 第2〜8章・付録（執筆待ち） ═══ -->
+<div class="chapter" id="ch-2">
+<div class="ch-head"><div class="tag">Phase 1 — 基礎</div><div class="num">第 2 章</div><h2>Toy アプリケーション（MVC 入門）</h2></div>
+<div class="todo"><b>この章は執筆中です。</b>HANDOFF.md の「第2章」の項に沿って、用語説明（MVC / scaffold / CRUD / REST と HTTP メソッド / マイグレーション）を冒頭に置き、仕様 YAML を書いてから scaffold する流れ、MVC のファイル対応、REST アクションは実質5つ、CLI 操作の練習、までを書く。</div>
+<div class="pnav"><button class="nb" onclick="go(1)">← 第1章へ</button><button class="nb" onclick="go(3)">第3章へ →</button></div>
+</div>
+
+<div class="chapter" id="ch-3">
+<div class="ch-head"><div class="tag">Phase 1 — 基礎</div><div class="num">第 3 章</div><h2>静的ページとテスト入門</h2></div>
+<div class="todo"><b>この章は執筆中です。</b>scaffold に頼らず自分でコントローラとビューを作る。RSpec と FactoryBot を導入（Capybara は第7章で扱うと明記）。わざと壊してテストが赤くなる体験。SDD におけるテストの位置づけ（検算役）。</div>
+<div class="pnav"><button class="nb" onclick="go(2)">← 第2章へ</button><button class="nb" onclick="go(4)">第4章へ →</button></div>
+</div>
+
+<div class="chapter" id="ch-4">
+<div class="ch-head"><div class="tag">Phase 1 — 基礎</div><div class="num">第 4 章</div><h2>Rails 風味の Ruby</h2></div>
+<div class="todo"><b>この章は執筆中です。</b>冒頭で「なぜ4章で文法か」の位置づけを説明。データの入れ物4種、式展開、each とブロック、条件分岐と nil、クラスと継承（空の user.rb で DB 操作ができる理由の回収）、Rails でよく見る書き方。</div>
+<div class="pnav"><button class="nb" onclick="go(3)">← 第3章へ</button><button class="nb" onclick="go(5)">第5章へ →</button></div>
+</div>
+
+<div class="chapter" id="ch-5">
+<div class="ch-head"><div class="tag">Phase 2 — ユーザー機能</div><div class="num">第 5 章</div><h2>ビューとレイアウト</h2></div>
+<div class="todo"><b>この章は執筆中です。</b>HTML / CSS / ERB / パーシャルの基礎説明を前段に置いてから Tailwind を導入する。レイアウトファイルと yield。ヘッダー・フッターをパーシャル化。「バックエンド学習にビューは必要か」の論点にも触れる。</div>
+<div class="pnav"><button class="nb" onclick="go(4)">← 第4章へ</button><button class="nb" onclick="go(6)">第6章へ →</button></div>
+</div>
+
+<div class="chapter" id="ch-6">
+<div class="ch-head"><div class="tag">Phase 2 — ユーザー機能</div><div class="num">第 6 章</div><h2>User モデル</h2></div>
+<div class="todo"><b>この章は執筆中です。</b>マイグレーションとは／バリデーションとは。「CLI で実行、エディタで記述」の役割分担を明記。仕様 YAML → マイグレーション → バリデーション → 動作確認。User は name と email のみで、パスワードは第7章で Devise と一緒に扱います。</div>
+<div class="pnav"><button class="nb" onclick="go(5)">← 第5章へ</button><button class="nb" onclick="go(7)">第7章へ →</button></div>
+</div>
+
+<div class="chapter" id="ch-7">
+<div class="ch-head"><div class="tag">Phase 2 — ユーザー機能</div><div class="num">第 7 章</div><h2>認証（Devise）と E2E テスト</h2></div>
+<div class="todo"><b>この章は執筆中です。</b>認証とは／セッションとは／Cookie とは／Devise とは／ハッシュ化とは。パスワードを平文で保存しない理由とハッシュ化の原理を、Devise を入れる前に説明。なぜ手実装ではなく Devise か。ログインの仕組みを図解。Devise 導入（既存の users テーブルへの後付け）、登録画面に name 欄を追加（Strong Parameters）、flash の表示、ヘッダーの状態切り替え、ログイン必須ページ。セクションとして Remember me とセッション固定化攻撃。最後に Capybara で登録・ログインの E2E テストを書く（Capybara の説明はここに置く）。</div>
+<div class="pnav"><button class="nb" onclick="go(6)">← 第6章へ</button><button class="nb" onclick="go(8)">第8章へ →</button></div>
+</div>
+
+<div class="chapter" id="ch-8">
+<div class="ch-head"><div class="tag">Phase 2 — ユーザー機能</div><div class="num">第 8 章</div><h2>認可とユーザー管理</h2></div>
+<div class="todo"><b>この章は執筆中です。</b>認証と認可の違いを冒頭で最重要項目として説明（具体例つき）。ユーザー一覧・詳細・プロフィール編集を作る（form_with、エラー表示、Turbo の 422 問題）。admin フラグ追加と Strong Parameters に含めない理由。Pundit 導入と UserPolicy。コントローラとビューの両方でポリシーを使う。kaminari でページネーション。URL 直叩きを想定した認可テスト。</div>
+<div class="pnav"><button class="nb" onclick="go(7)">← 第7章へ</button><button class="nb" onclick="go(20)">付録Aへ →</button></div>
+</div>
+
+<div class="chapter" id="ch-20">
+<div class="ch-head"><div class="tag">付録 A</div><div class="num">Appendix A</div><h2>困ったときは</h2></div>
+<div class="todo"><b>この付録は執筆中です。</b>エラーは失敗ではないという姿勢。エラー画面の読み方（種類 → メッセージ → 発生場所 → コード）。<code>app/</code> で始まる行が自分のコードという探し方。ログの追い方と Parameters の見方。<code>Rails.logger.debug</code> で自分でログを出す方法。よくあるエラーと対処。質問するときのテンプレート。</div>
+<div class="pnav"><button class="nb" onclick="go(8)">← 第8章へ</button><button class="nb" onclick="go(21)">付録Bへ →</button></div>
+</div>
+
+<div class="chapter" id="ch-21">
+<div class="ch-head"><div class="tag">付録 B</div><div class="num">Appendix B</div><h2>ファイル構成早見表</h2></div>
+<div class="todo"><b>この付録は執筆中です。</b>よく触るファイルのツリー図。「やりたいこと → 書く場所」の逆引き。よく使うコマンド早見表。</div>
+<div class="pnav"><button class="nb" onclick="go(20)">← 付録Aへ</button><button class="nb" onclick="go(22)">付録Cへ →</button></div>
+</div>
+
+<div class="chapter" id="ch-22">
+<div class="ch-head"><div class="tag">付録 C</div><div class="num">Appendix C</div><h2>用語集</h2></div>
+<div class="todo"><b>この付録は執筆中です。</b>環境・ツール／Rails の基本概念／認証・認可／テスト・開発手法 の4分類で、本文に出てきた用語をまとめる。</div>
+<div class="pnav"><button class="nb" onclick="go(21)">← 付録Bへ</button><button class="nb" onclick="go(0)">概要に戻る</button></div>
+</div>
+
+</main>
+
+<script>
+var navItems = document.querySelectorAll('.nav-item[data-ch]');
+var chapters = document.querySelectorAll('.chapter');
+var mobsel = document.getElementById('mobsel');
+var order = [0,1,2,3,4,5,6,7,8,20,21,22];
+
+function go(n){
+  for(var i=0;i<chapters.length;i++) chapters[i].classList.remove('active');
+  for(var j=0;j<navItems.length;j++) navItems[j].classList.remove('active');
+  var el = document.getElementById('ch-'+n);
+  if(el){ el.classList.add('active'); window.scrollTo(0,0); }
+  for(var k=0;k<navItems.length;k++){
+    if(parseInt(navItems[k].dataset.ch,10)===n) navItems[k].classList.add('active');
+  }
+  if(mobsel) mobsel.value = String(n);
+  var pos = order.indexOf(n);
+  var pct = pos < 0 ? 9 : Math.round(((pos+1)/order.length)*100);
+  document.getElementById('pf').style.width = pct + '%';
+}
+
+for(var a=0;a<navItems.length;a++){
+  (function(item){
+    item.addEventListener('click', function(){ go(parseInt(item.dataset.ch,10)); });
+  })(navItems[a]);
+}
+if(mobsel){ mobsel.addEventListener('change', function(){ go(parseInt(mobsel.value,10)); }); }
+
+// OS別タブ：グループごとに独立して切り替える
+var groups = document.querySelectorAll('.etabs');
+for(var g=0;g<groups.length;g++){
+  (function(group){
+    var tabs = group.querySelectorAll('.etab');
+    for(var t=0;t<tabs.length;t++){
+      (function(tab){
+        tab.addEventListener('click', function(){
+          var env = tab.dataset.env;
+          for(var u=0;u<tabs.length;u++) tabs[u].classList.remove('active');
+          tab.classList.add('active');
+          var el = group.nextElementSibling;
+          while(el && el.classList && el.classList.contains('epanel')){
+            if(el.dataset.env === env){ el.classList.add('active'); }
+            else { el.classList.remove('active'); }
+            el = el.nextElementSibling;
+          }
+        });
+      })(tabs[t]);
+    }
+  })(groups[g]);
+}
+</script>
+</body>
+</html>
