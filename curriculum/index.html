@@ -2183,8 +2183,438 @@ git push</pre></div>
 </div>
 
 <div class="chapter" id="ch-6">
-<div class="ch-head"><div class="tag">Phase 2 — ユーザー機能</div><div class="num">第 6 章</div><h2>User モデル</h2></div>
-<div class="todo"><b>この章は執筆中です。</b>マイグレーションとは／バリデーションとは。「CLI で実行、エディタで記述」の役割分担を明記。仕様 YAML → マイグレーション → バリデーション → 動作確認。User は name と email のみで、パスワードは第7章で Devise と一緒に扱います。</div>
+<div class="ch-head">
+  <div class="tag">Phase 2 — ユーザー機能</div>
+  <div class="num">第 6 章</div>
+  <h2>User モデル</h2>
+  <p class="ch-sum">ここからはユーザー機能を作っていきます。まずは土台となる <b>User モデル</b>、つまり「ユーザーとはどんなデータで、どんなルールを守るべきか」を作ります。第2章では scaffold が全部を自動で作りましたが、今回は <b>モデルだけ</b>を作り、ルール（バリデーション）を一つずつ自分で書いて、テストで確かめます。画面はまだ作りません。この章の成果は、コンソールとテストで確認します。</p>
+</div>
+
+<div class="goalbox">
+  <div class="gh">この章が終わると、できるようになること</div>
+  <ul>
+    <li>マイグレーションを生成し、中身を書き足してから実行できる</li>
+    <li>Rails コンソールでユーザーを作成・検索・更新・削除できる</li>
+    <li>存在性・長さ・形式・一意性のバリデーションを書ける</li>
+    <li>「アプリのルール」と「データベースの制約」を二重にかける理由を説明できる</li>
+    <li>FactoryBot でテスト用のユーザーを作り、モデルのテストを書ける</li>
+  </ul>
+</div>
+
+<div class="pre">
+<div class="pre-h">この章の前に知っておきたいこと</div>
+<div class="pi">
+  <div class="t">マイグレーションとは（おさらい）</div>
+  <div class="d">データベースの表を作ったり変えたりする<b>指示書</b>です。第2章では scaffold が作った指示書をそのまま実行しましたが、この章では<b>実行する前に中身を書き足します</b>。指示書は「書いてから実行する」もので、実行した後に書き換えても、データベースには反映されません（直し方はステップ4で説明します）。</div>
+</div>
+<div class="pi">
+  <div class="t">バリデーションとは</div>
+  <div class="d">データを保存する前に「ルールを守っているか」をチェックする仕組みです。たとえば「名前は空にできない」「メールアドレスは正しい形でなければいけない」といったルールをモデルに書いておくと、守っていないデータは保存されず、理由（エラーメッセージ）が残ります。</div>
+  <span class="a">たとえるなら：役所の窓口の書類チェック。記入漏れや書式の間違いがあると、受理されずに「ここが空欄です」と返される</span>
+</div>
+<div class="pi">
+  <div class="t">Active Record（アクティブレコード）とは</div>
+  <div class="d">Rails のモデルが持っている、データベースを Ruby で操作するための機能です。第4章で見た <code>ActiveRecord::Base</code> の正体です。本来データベースは SQL という専用の言葉で操作しますが、Active Record のおかげで <code>User.find(1)</code> のように Ruby で書けます。Rails が裏で SQL に翻訳してくれます。</div>
+  <span class="a">たとえるなら：通訳。日本語（Ruby）で頼むと、データベースの言葉（SQL）に訳して伝えてくれる</span>
+</div>
+<div class="pi">
+  <div class="t">インデックスとは</div>
+  <div class="d">データベースの表に付ける「索引」です。メールアドレスで検索するとき、索引がなければ全員分を1件ずつ調べるしかありませんが、索引があればすぐに見つかります。さらに「この列の値は重複してはいけない」という<b>一意（ユニーク）</b>の指定もできます。</div>
+  <span class="a">たとえるなら：本の巻末の索引。単語から、載っているページがすぐ分かる</span>
+</div>
+</div>
+
+<div class="section">
+<div class="st">この章の役割分担：CLI で実行、エディタで記述</div>
+<p class="x">この章では、ターミナルとエディタを頻繁に行き来します。どちらで何をするのかを先に整理しておきます。</p>
+<table class="tbl">
+<thead><tr><th>やること</th><th>場所</th><th>例</th></tr></thead>
+<tbody>
+<tr><td>ファイルを生成する</td><td><span class="cwhere w-cont">コンテナ内</span></td><td><code>bin/rails generate model User …</code></td></tr>
+<tr><td>生成されたファイルの中身を書く・直す</td><td><span class="cwhere w-edit">エディタ</span></td><td>マイグレーションに <code>null: false</code> を足す、モデルにバリデーションを書く</td></tr>
+<tr><td>データベースに反映する</td><td><span class="cwhere w-cont">コンテナ内</span></td><td><code>bin/rails db:migrate</code></td></tr>
+<tr><td>動きを試す</td><td><span class="cwhere w-cont">コンテナ内</span></td><td><code>bin/rails console</code>、<code>bundle exec rspec</code></td></tr>
+<tr><td>記録する</td><td><span class="cwhere w-host">ホスト</span></td><td><code>git add</code> / <code>git commit</code></td></tr>
+</tbody>
+</table>
+<div class="sd">「<b>作るのと動かすのはターミナル、書くのは VS Code</b>」と覚えておけば迷いません。</div>
+</div>
+
+<div class="section">
+<div class="st">完成イメージ</div>
+<p class="x">この章を終えると、次のルールを持つ users テーブルと User モデルができ、テストがすべて通る状態になります。</p>
+<table class="tbl">
+<thead><tr><th>列</th><th>型</th><th>アプリのルール（バリデーション）</th><th>データベースの制約</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>整数</td><td>—（自動で振られる）</td><td>主キー</td></tr>
+<tr><td>name</td><td>文字列</td><td>必須、50文字まで</td><td>空（NULL）は不可</td></tr>
+<tr><td>email</td><td>文字列</td><td>必須、255文字まで、メールアドレスの形、重複不可（大文字小文字は区別しない）</td><td>空（NULL）は不可、重複不可（ユニークインデックス）</td></tr>
+<tr><td>created_at / updated_at</td><td>日時</td><td>—（自動で入る）</td><td>空は不可</td></tr>
+</tbody>
+</table>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>User
+  名前とメールアドレスがあれば有効
+  name
+    空だと無効
+    51文字以上だと無効
+  email
+    空だと無効
+    256文字以上だと無効
+    正しい形式なら有効
+    間違った形式なら無効
+    大文字小文字を区別せず、重複していると無効
+    小文字にそろえて保存される
+
+<span class="str">9 examples, 0 failures</span></pre></div>
+<div class="mock-cap">▲ 第6章のゴール：User モデルのテストがすべて通る</div>
+<div class="note"><b>パスワードはこの章では扱いません。</b>パスワードとその安全な保存方法（ハッシュ化）は、第7章でログイン機能（Devise）と一緒に学びます。</div>
+</div>
+
+<div class="section">
+<div class="st">実装ステップ</div>
+<div class="steps">
+
+<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="stitle">ブランチを作り、仕様を書く</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch -c modeling-users</pre></div>
+<div class="sd">第2章の toy_app のときよりも、ルールを細かく決めます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml</span></div><pre><span class="fn">model:</span> User
+<span class="fn">description:</span> Sample App に登録する人
+
+<span class="fn">attributes:</span>
+  <span class="fn">name:</span>
+    type: string
+    description: 表示名
+    null: false                <span class="cm"># データベースでも空を禁止する</span>
+    validations:
+      presence: true           <span class="cm"># 必須</span>
+      length:
+        maximum: 50            <span class="cm"># 50文字まで</span>
+  <span class="fn">email:</span>
+    type: string
+    description: メールアドレス（ログインにも使う）
+    null: false
+    unique: true               <span class="cm"># データベースでも重複を禁止する（ユニークインデックス）</span>
+    validations:
+      presence: true
+      length:
+        maximum: 255
+      format: メールアドレスの形（例：taro@example.com）
+      uniqueness:
+        case_sensitive: false  <span class="cm"># TARO@example.com と taro@example.com は同じとみなす</span>
+    before_save: 小文字にそろえてから保存する</pre></div>
+<div class="sd">今回は、ルールを2種類に分けて書いています。<code>null</code> と <code>unique</code> は<b>データベースの制約</b>、<code>validations</code> は<b>アプリ（モデル）のルール</b>です。なぜ二重にするのかは、ステップ8で説明します。</div>
+</div></div>
+
+<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="stitle">モデルを生成する</div>
+<div class="sd">scaffold ではなく、<b>モデルだけ</b>を生成するコマンドを使います。項目の並びは仕様の <code>attributes</code> から決まります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate model User name:string email:string</pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>      invoke  active_record
+      create    db/migrate/20XXXXXXXXXXXX_create_users.rb   <span class="cm"># 指示書</span>
+      create    app/models/user.rb                          <span class="cm"># モデル</span>
+      invoke    rspec
+      create      spec/models/user_spec.rb                  <span class="cm"># テストの雛形</span>
+      invoke      factory_bot
+      create        spec/factories/users.rb                 <span class="cm"># FactoryBot の型の雛形</span></pre></div>
+<div class="sd">第3章で RSpec と FactoryBot を入れておいたので、テストの雛形とテスト用データの型まで一緒に作られました。コントローラとビューは作られていません。</div>
+</div></div>
+
+<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="stitle">マイグレーションに制約を書き足してから実行する</div>
+<div class="sd">生成されたマイグレーションを開き、仕様の <code>null: false</code> と <code>unique: true</code> を書き足します。<b>まだ <code>db:migrate</code> は実行しないでください。</b></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">db/migrate/20XXXXXXXXXXXX_create_users.rb</span></div><pre><span class="kw">class</span> <span class="cl">CreateUsers</span> &lt; <span class="cl">ActiveRecord</span>::<span class="cl">Migration</span>[<span class="nm">8.1</span>]
+  <span class="kw">def</span> <span class="fn">change</span>
+    create_table <span class="str">:users</span> <span class="kw">do</span> |t|
+      t.string <span class="str">:name</span>, null: <span class="kw">false</span>    <span class="cm"># 追加：空（NULL）は不可</span>
+      t.string <span class="str">:email</span>, null: <span class="kw">false</span>   <span class="cm"># 追加：空（NULL）は不可</span>
+
+      t.timestamps
+    <span class="kw">end</span>
+    <span class="cm"># 追加：email に索引を付け、重複を禁止する</span>
+    add_index <span class="str">:users</span>, <span class="str">:email</span>, unique: <span class="kw">true</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd">書き終えたら実行します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails db:migrate</pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>== 20XXXXXXXXXXXX CreateUsers: migrating ======================================
+-- create_table(:users)
+-- add_index(:users, :email, {:unique=&gt;true})
+== 20XXXXXXXXXXXX CreateUsers: migrated ======================================</pre></div>
+<div class="sd">実行すると <code>db/schema.rb</code> というファイルが更新されます。これは「今のデータベースの形」を Rails が書き出したもので、<b>自分では編集しません</b>。中を見ると、仕様どおりの表ができていることが確かめられます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ（読むだけ）</span><span class="cfile">db/schema.rb（抜粋）</span></div><pre>create_table <span class="str">"users"</span>, force: <span class="str">:cascade</span> <span class="kw">do</span> |t|
+  t.string <span class="str">"name"</span>, null: <span class="kw">false</span>
+  t.string <span class="str">"email"</span>, null: <span class="kw">false</span>
+  t.datetime <span class="str">"created_at"</span>, null: <span class="kw">false</span>
+  t.datetime <span class="str">"updated_at"</span>, null: <span class="kw">false</span>
+  t.index [<span class="str">"email"</span>], name: <span class="str">"index_users_on_email"</span>, unique: <span class="kw">true</span>
+<span class="kw">end</span></pre></div>
+<div class="warn"><b>実行した後で指示書を直したくなったら：</b>実行済みのマイグレーションを書き換えても、データベースは変わりません。<code>bin/rails db:rollback</code>（直前の1つを取り消す）を実行してから書き換え、もう一度 <code>db:migrate</code> します。ただし、これが使えるのは自分の PC の中だけです。GitHub に push してチームの誰かが実行した後は、取り消さずに「変更用の新しいマイグレーション」を作るのが決まりです。</div>
+<div class="pr"><div class="pr-h">ミニ練習 1</div>
+<p><code>docker compose exec web bin/rails db:rollback</code> を実行し、<code>db/schema.rb</code> から users の表が消えることを確かめましょう。確かめたら <code>db:migrate</code> で元に戻します。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="stitle">コンソールでユーザーを操作する（CRUD）</div>
+<div class="sd">モデルにまだルールを書いていない状態で、Active Record の基本操作を試します。<code>--sandbox</code> を付けて起動すると、コンソールを閉じるときに変更がすべて取り消されるので、安心して試せます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails console --sandbox
+<span class="cm"># → Any modifications you make will be rolled back on exit（終了時に変更は取り消されます）</span></pre></div>
+<div class="sd"><b>作る（Create）</b></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>user = <span class="cl">User</span>.new(name: <span class="str">"太郎"</span>, email: <span class="str">"taro@example.com"</span>)   <span class="cm"># メモリ上に作るだけ（まだ保存していない）</span>
+user.new_record?     <span class="cm"># =&gt; true（まだデータベースにない）</span>
+user.save            <span class="cm"># =&gt; true（保存した。成功なら true、失敗なら false）</span>
+user.id              <span class="cm"># =&gt; 1（保存したので番号が振られた）</span>
+
+<span class="cl">User</span>.create(name: <span class="str">"花子"</span>, email: <span class="str">"hanako@example.com"</span>)     <span class="cm"># new と save を一度に行う</span>
+<span class="cl">User</span>.count           <span class="cm"># =&gt; 2</span></pre></div>
+<div class="sd"><b>探す（Read）</b></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="cl">User</span>.find(<span class="nm">1</span>)                                <span class="cm"># id で探す</span>
+<span class="cl">User</span>.find(<span class="nm">99999</span>)                            <span class="cm"># =&gt; ActiveRecord::RecordNotFound（見つからないとエラー）</span>
+<span class="cl">User</span>.find_by(email: <span class="str">"hanako@example.com"</span>)     <span class="cm"># 列の値で探す</span>
+<span class="cl">User</span>.find_by(email: <span class="str">"nobody@example.com"</span>)     <span class="cm"># =&gt; nil（見つからないと nil）</span>
+<span class="cl">User</span>.first                                  <span class="cm"># 最初の1件</span>
+<span class="cl">User</span>.all                                    <span class="cm"># 全件</span></pre></div>
+<div class="sd"><code>find</code> は見つからないとエラー、<code>find_by</code> は見つからないと <code>nil</code> を返す、という違いがあります。第4章で学んだとおり、<code>nil</code> にメソッドを呼ぶとエラーになるので、<code>find_by</code> の結果を使うときは「見つからなかった場合」を考える必要があります。</div>
+<div class="sd"><b>更新する（Update）・消す（Delete）</b></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>hanako = <span class="cl">User</span>.find_by(email: <span class="str">"hanako@example.com"</span>)
+hanako.update(name: <span class="str">"はなこ"</span>)    <span class="cm"># =&gt; true（書き換えて保存する）</span>
+hanako.name                     <span class="cm"># =&gt; "はなこ"</span>
+hanako.destroy                  <span class="cm"># 削除する</span>
+<span class="cl">User</span>.count                      <span class="cm"># =&gt; 1</span>
+exit                            <span class="cm"># 閉じると、ここまでの変更はすべて取り消される</span></pre></div>
+<table class="tbl">
+<thead><tr><th>操作</th><th>メソッド</th><th>戻り値</th></tr></thead>
+<tbody>
+<tr><td>作る</td><td><code>new</code> ＋ <code>save</code> ／ <code>create</code></td><td>save は true / false、create はユーザー</td></tr>
+<tr><td>探す</td><td><code>find</code> ／ <code>find_by</code> ／ <code>first</code> ／ <code>all</code></td><td>見つからないとき：find はエラー、find_by は nil</td></tr>
+<tr><td>更新する</td><td><code>update</code></td><td>true / false</td></tr>
+<tr><td>消す</td><td><code>destroy</code></td><td>消したユーザー</td></tr>
+</tbody>
+</table>
+<div class="note"><b>今のままだと何でも保存できてしまう：</b>試しに <code>User.create(name: "", email: "abc")</code> を実行すると、名前が空でも、おかしなメールアドレスでも保存できます。これを防ぐのが次のステップのバリデーションです。</div>
+</div></div>
+
+<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="stitle">バリデーション①：必須と長さ</div>
+<div class="sd">仕様の <code>presence</code> と <code>length</code> をモデルに書きます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+  validates <span class="str">:name</span>,  presence: <span class="kw">true</span>, length: { maximum: <span class="nm">50</span> }
+  validates <span class="str">:email</span>, presence: <span class="kw">true</span>, length: { maximum: <span class="nm">255</span> }
+<span class="kw">end</span></pre></div>
+<div class="sd">コンソールで確かめます。モデルを書き換えたあとは、<code>reload!</code> と打つとコンソールに変更が読み込まれます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console --sandbox）</span></div><pre>reload!
+user = <span class="cl">User</span>.new(name: <span class="str">""</span>, email: <span class="str">"abc"</span>)
+user.valid?                    <span class="cm"># =&gt; false（ルールを守っているか？）</span>
+user.errors.full_messages      <span class="cm"># =&gt; ["Name can't be blank"]（守っていない理由）</span>
+user.save                      <span class="cm"># =&gt; false（保存されない）</span></pre></div>
+<div class="sd">名前が空だという理由で保存が止められました。ただし <code>"abc"</code> というメールアドレスは、まだ通ってしまっています。</div>
+</div></div>
+
+<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="stitle">バリデーション②：メールアドレスの形</div>
+<div class="sd">「メールアドレスの形」を判定するには、<b>正規表現</b>を使います。正規表現は「文字の並びのパターン」を表す書き方です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+  validates <span class="str">:name</span>, presence: <span class="kw">true</span>, length: { maximum: <span class="nm">50</span> }
+
+  <span class="cm"># メールアドレスの形を表すパターン（大文字で始まる名前は「定数」＝変わらない値）</span>
+  <span class="cl">VALID_EMAIL_REGEX</span> = <span class="str">/\A[\w+\-.]+@[a-z\d\-]+(\.[a-z\d\-]+)*\.[a-z]+\z/i</span>
+  validates <span class="str">:email</span>, presence: <span class="kw">true</span>,
+                    length: { maximum: <span class="nm">255</span> },
+                    format: { with: <span class="cl">VALID_EMAIL_REGEX</span> }
+<span class="kw">end</span></pre></div>
+<div class="sd">暗号のように見えますが、部品に分けると読めます。</div>
+<table class="tbl">
+<thead><tr><th>部品</th><th>意味</th><th>taro@mail.example.com の場合</th></tr></thead>
+<tbody>
+<tr><td><code>\A</code></td><td>文字列の先頭から</td><td>—</td></tr>
+<tr><td><code>[\w+\-.]+</code></td><td>英数字・<code>_</code>・<code>+</code>・<code>-</code>・<code>.</code> が1文字以上</td><td><code>taro</code></td></tr>
+<tr><td><code>@</code></td><td>@ の文字</td><td><code>@</code></td></tr>
+<tr><td><code>[a-z\d\-]+</code></td><td>英字・数字・<code>-</code> が1文字以上</td><td><code>mail</code></td></tr>
+<tr><td><code>(\.[a-z\d\-]+)*</code></td><td>「<code>.</code> ＋ 英数字」のかたまりが0回以上</td><td><code>.example</code></td></tr>
+<tr><td><code>\.[a-z]+</code></td><td><code>.</code> ＋ 英字1文字以上</td><td><code>.com</code></td></tr>
+<tr><td><code>\z</code></td><td>文字列の最後まで</td><td>—</td></tr>
+<tr><td><code>i</code></td><td>大文字・小文字を区別しない</td><td>—</td></tr>
+</tbody>
+</table>
+<div class="note"><b>正規表現は自分で一から作らなくてよい：</b>このパターンは多くの Rails アプリで使われている定番です。大事なのは「<code>format: { with: パターン }</code> で形をチェックできる」ことと、「パターンの意味を部品ごとに読める」ことです。</div>
+</div></div>
+
+<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="stitle">バリデーション③：重複の禁止と、小文字へのそろえ</div>
+<div class="sd">同じメールアドレスで2人が登録できると、ログインのときにどちらか分からなくなります。<code>uniqueness</code> で重複を禁止します。メールアドレスは大文字と小文字を区別しないのが普通なので、<code>case_sensitive: false</code> を付けます。さらに、保存する前に小文字へそろえる処理を加えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb（完成形）</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+  <span class="cm"># 保存する前に、メールアドレスを小文字にそろえる</span>
+  before_save { <span class="kw">self</span>.email = email.downcase }
+
+  validates <span class="str">:name</span>, presence: <span class="kw">true</span>, length: { maximum: <span class="nm">50</span> }
+
+  <span class="cl">VALID_EMAIL_REGEX</span> = <span class="str">/\A[\w+\-.]+@[a-z\d\-]+(\.[a-z\d\-]+)*\.[a-z]+\z/i</span>
+  validates <span class="str">:email</span>, presence: <span class="kw">true</span>,
+                    length: { maximum: <span class="nm">255</span> },
+                    format: { with: <span class="cl">VALID_EMAIL_REGEX</span> },
+                    uniqueness: { case_sensitive: <span class="kw">false</span> }
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>before_save { … }</code> は、「保存する直前に、このブロックを実行する」という予約です（<b>コールバック</b>といいます）。<code>self.email</code> の <code>self</code> は「このユーザー自身の」という意味で、代入するときは省略できません。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console --sandbox）</span></div><pre>reload!
+<span class="cl">User</span>.create(name: <span class="str">"太郎"</span>, email: <span class="str">"Taro@Example.com"</span>).email   <span class="cm"># =&gt; "taro@example.com"（小文字になった）</span>
+dup = <span class="cl">User</span>.new(name: <span class="str">"偽太郎"</span>, email: <span class="str">"TARO@example.com"</span>)
+dup.save                    <span class="cm"># =&gt; false</span>
+dup.errors.full_messages    <span class="cm"># =&gt; ["Email has already been taken"]（もう使われている）</span></pre></div>
+</div></div>
+
+<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="stitle">なぜデータベースにも制約をかけるのか</div>
+<div class="sd">モデルのバリデーションだけでも、重複は防げているように見えます。それでもステップ3でデータベースにも制約をかけたのは、<b>バリデーションをすり抜ける場面がある</b>からです。</div>
+<div class="sd"><b>場面1：同時に2つの登録が来たとき。</b>太郎が「登録」ボタンを素早く2回押したとします。</div>
+<div class="flow">
+  <div class="fnode">リクエスト A<br><span>taro@example.com は使われてる？</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">まだ誰もいない<br><span>→ OK</span></div>
+  <div class="farr">／</div>
+  <div class="fnode">リクエスト B<br><span>（A の保存より前に）同じ質問</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">まだ誰もいない<br><span>→ OK</span></div>
+  <div class="farr">→</div>
+  <div class="fnode db">両方が保存される<br><span>重複が発生！</span></div>
+</div>
+<div class="sd">モデルのチェックは「保存する前に、データベースに問い合わせる」ので、2つの問い合わせがほぼ同時だと、どちらも「まだいない」と判断してしまいます。データベースのユニークインデックスは、保存するその瞬間に重複を拒否するので、こうしたすり抜けを確実に止めます。</div>
+<div class="sd"><b>場面2：モデルを通さずに保存したとき。</b>バリデーションは、わざと飛ばすこともできます。コンソールで試してみましょう。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console --sandbox）</span></div><pre><span class="cm"># validate: false でバリデーションを飛ばして保存しようとする</span>
+<span class="cl">User</span>.new(name: <span class="kw">nil</span>, email: <span class="str">"n@example.com"</span>).save(validate: <span class="kw">false</span>)
+<span class="cm"># =&gt; ActiveRecord::NotNullViolation（データベースが「name が空」を拒否）</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console --sandbox）</span></div><pre><span class="cl">User</span>.create(name: <span class="str">"太郎"</span>, email: <span class="str">"taro@example.com"</span>)
+<span class="cl">User</span>.new(name: <span class="str">"偽太郎"</span>, email: <span class="str">"taro@example.com"</span>).save(validate: <span class="kw">false</span>)
+<span class="cm"># =&gt; ActiveRecord::RecordNotUnique（データベースが「email の重複」を拒否）</span></pre></div>
+<table class="tbl">
+<thead><tr><th></th><th>アプリのルール（バリデーション）</th><th>データベースの制約</th></tr></thead>
+<tbody>
+<tr><td>役割</td><td>利用者に分かりやすいエラーメッセージを返す</td><td>どんな経路でも、おかしなデータを絶対に入れない最後の砦</td></tr>
+<tr><td>エラーのとき</td><td><code>save</code> が false を返し、理由が <code>errors</code> に残る</td><td>例外（エラー）が起きて処理が止まる</td></tr>
+<tr><td>すり抜け</td><td>同時のリクエストや <code>validate: false</code> ですり抜ける</td><td>すり抜けない</td></tr>
+</tbody>
+</table>
+<div class="sdd"><b>二重の制約は仕様に書いておく：</b>どの列にどちらの制約をかけるかは、仕様 YAML の <code>null</code>・<code>unique</code> と <code>validations</code> に分けて書きました。仕様を見れば「マイグレーションに書くこと」と「モデルに書くこと」がすぐに分かります。</div>
+</div></div>
+
+<div class="step"><div class="snum">9</div><div class="sbody">
+<div class="stitle">FactoryBot で型を作り、テストを書く</div>
+<div class="sd">コンソールで確かめたことを、テストとして残します。まず、FactoryBot の型（テスト用ユーザーの標準形）を書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/factories/users.rb</span></div><pre><span class="cl">FactoryBot</span>.define <span class="kw">do</span>
+  factory <span class="str">:user</span> <span class="kw">do</span>
+    name { <span class="str">"太郎"</span> }
+    <span class="cm"># sequence：作るたびに番号を変える（user1@…, user2@… となり、重複しない）</span>
+    sequence(<span class="str">:email</span>) { |n| <span class="str">"user#{n}@example.com"</span> }
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<table class="tbl">
+<thead><tr><th>書き方</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>build(:user)</code></td><td>型どおりのユーザーをメモリ上に作る（保存しない）。<code>User.new</code> にあたる</td></tr>
+<tr><td><code>create(:user)</code></td><td>型どおりのユーザーを作って保存する。<code>User.create</code> にあたる</td></tr>
+<tr><td><code>build(:user, name: "")</code></td><td>型の一部だけ変えて作る</td></tr>
+</tbody>
+</table>
+<div class="sd">続いて、テストを書きます。<code>spec/models/user_spec.rb</code> の中身を、次のように書き換えます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/models/user_spec.rb</span></div><pre><span class="kw">require</span> <span class="str">"rails_helper"</span>
+
+<span class="cl">RSpec</span>.describe <span class="cl">User</span>, type: <span class="str">:model</span> <span class="kw">do</span>
+  it <span class="str">"名前とメールアドレスがあれば有効"</span> <span class="kw">do</span>
+    expect(build(<span class="str">:user</span>)).to be_valid          <span class="cm"># be_valid ＝ valid? が true であるはず</span>
+  <span class="kw">end</span>
+
+  describe <span class="str">"name"</span> <span class="kw">do</span>
+    it <span class="str">"空だと無効"</span> <span class="kw">do</span>
+      expect(build(<span class="str">:user</span>, name: <span class="str">""</span>)).not_to be_valid
+    <span class="kw">end</span>
+
+    it <span class="str">"51文字以上だと無効"</span> <span class="kw">do</span>
+      expect(build(<span class="str">:user</span>, name: <span class="str">"a"</span> * <span class="nm">51</span>)).not_to be_valid
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+
+  describe <span class="str">"email"</span> <span class="kw">do</span>
+    it <span class="str">"空だと無効"</span> <span class="kw">do</span>
+      expect(build(<span class="str">:user</span>, email: <span class="str">""</span>)).not_to be_valid
+    <span class="kw">end</span>
+
+    it <span class="str">"256文字以上だと無効"</span> <span class="kw">do</span>
+      expect(build(<span class="str">:user</span>, email: <span class="str">"a"</span> * <span class="nm">244</span> + <span class="str">"@example.com"</span>)).not_to be_valid
+    <span class="kw">end</span>
+
+    it <span class="str">"正しい形式なら有効"</span> <span class="kw">do</span>
+      <span class="cm"># %w[ ] は、スペース区切りで文字列の配列を作る書き方</span>
+      <span class="str">%w[user@example.com USER@foo.COM a_b-c@foo.bar.org first.last@foo.jp]</span>.each <span class="kw">do</span> |address|
+        expect(build(<span class="str">:user</span>, email: address)).to be_valid, <span class="str">"#{address} は有効なはず"</span>
+      <span class="kw">end</span>
+    <span class="kw">end</span>
+
+    it <span class="str">"間違った形式なら無効"</span> <span class="kw">do</span>
+      <span class="str">%w[user@example,com user_at_foo.org user.name@example. foo@bar_baz.com foo@bar+baz.com foo@bar..com]</span>.each <span class="kw">do</span> |address|
+        expect(build(<span class="str">:user</span>, email: address)).not_to be_valid, <span class="str">"#{address} は無効なはず"</span>
+      <span class="kw">end</span>
+    <span class="kw">end</span>
+
+    it <span class="str">"大文字小文字を区別せず、重複していると無効"</span> <span class="kw">do</span>
+      create(<span class="str">:user</span>, email: <span class="str">"taro@example.com"</span>)
+      expect(build(<span class="str">:user</span>, email: <span class="str">"TARO@example.com"</span>)).not_to be_valid
+    <span class="kw">end</span>
+
+    it <span class="str">"小文字にそろえて保存される"</span> <span class="kw">do</span>
+      user = create(<span class="str">:user</span>, email: <span class="str">"Taro@Example.COM"</span>)
+      expect(user.reload.email).to eq <span class="str">"taro@example.com"</span>   <span class="cm"># reload ＝ データベースから読み直す</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">end</span></pre></div>
+<div class="sd"><code>each</code> の中の <code>to be_valid, "…"</code> の後ろの文字列は、失敗したときに表示するメッセージです。いくつも試すテストでは、どのアドレスで失敗したのかが分かるようにしておくと便利です。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec
+<span class="cm"># → 13 examples, 0 failures（User の9件 ＋ これまでのページのテスト）</span></pre></div>
+<div class="note"><b>テスト用のデータベースについて：</b>テストは開発用とは別の <code>sample_app_test</code> というデータベースで動きます（第1章の <code>db:create</code> で作られたものです）。テストを実行するたびに中身は片付けられるので、開発用のデータとは混ざりません。</div>
+<div class="pr"><div class="pr-h">ミニ練習 2（ルールを外すとテストが気づく）</div>
+<p><code>user.rb</code> の <code>before_save</code> の行の先頭に <code>#</code> を付けて無効にし、テストを実行しましょう。「小文字にそろえて保存される」が失敗するはずです。同じように <code>uniqueness: { case_sensitive: false }</code> を <code>uniqueness: true</code> に変えると、どのテストが失敗するか予想してから実行してみましょう。確かめたら元に戻します。</p></div>
+</div></div>
+
+<div class="step"><div class="snum">10</div><div class="sbody">
+<div class="stitle">取り込んで push する</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+git commit -m <span class="str">"User モデルを追加"</span>
+git switch main
+git merge modeling-users
+git push</pre></div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
+<div class="st">つまずきポイント</div>
+<div class="err"><b>マイグレーションを書き換えたのに、データベースが変わらない</b><br>実行済みの指示書は、書き換えても再実行されません。<code>bin/rails db:rollback</code> で取り消してから <code>db:migrate</code> し直してください（ステップ3の注意も参照）。</div>
+<div class="err"><b>「ActiveRecord::PendingMigrationError」「Migrations are pending」と出る</b><br>まだ実行していないマイグレーションがあります。<code>docker compose exec web bin/rails db:migrate</code> を実行してください。</div>
+<div class="err"><b>コンソールで「undefined method」と出て、書き足したバリデーションが効かない</b><br>コンソールは起動した時点のモデルを覚えています。<code>reload!</code> と打つか、コンソールを開き直してください。</div>
+<div class="err"><b>テストで「Email has already been taken」と出て、関係ないテストまで失敗する</b><br>FactoryBot の型で、メールアドレスが固定になっていませんか。<code>sequence(:email)</code> を使って、作るたびに違うアドレスになるようにしてください。</div>
+<div class="err"><b>sandbox を付け忘れて、試したデータが残ってしまった</b><br>コンソールで <code>User.destroy_all</code> を実行すると全ユーザーを消せます。開発用のデータベースなので、消しても問題ありません。</div>
+</div>
+
+<div class="section">
+<div class="st">まとめの練習</div>
+<div class="pr"><div class="pr-h">ミニ練習 3</div>
+<p>コンソール（sandbox）で、① 名前が51文字のユーザーを <code>User.new</code> で作って <code>valid?</code> と <code>errors.full_messages</code> を確かめる。② <code>User.create</code> でユーザーを作り、<code>find_by(email: …)</code> で探し出す。③ そのユーザーの <code>created_at</code> と <code>updated_at</code> を表示し、<code>update(name: "新しい名前")</code> のあとで <code>updated_at</code> だけが変わることを確かめましょう。</p></div>
+<div class="pr"><div class="pr-h">ミニ練習 4（仕様の追加）</div>
+<p>「名前は前後の空白を取り除いてから保存する」というルールを仕様に足し、実装しましょう。ヒント：<code>before_save</code> の中で <code>self.name = name.strip</code> と書けます。テストも1つ追加して、<code>"  太郎  "</code> が <code>"太郎"</code> として保存されることを確かめてください。</p></div>
+</div>
+
+<div class="section">
+<div class="st">完了チェックリスト</div>
+<ul class="ck">
+<li>「生成と実行はターミナル、中身の記述は VS Code」の役割分担で作業できた</li>
+<li>マイグレーションに <code>null: false</code> とユニークインデックスを書き足してから実行した</li>
+<li>コンソールで <code>new</code> / <code>save</code> / <code>create</code> / <code>find</code> / <code>find_by</code> / <code>update</code> / <code>destroy</code> を試した</li>
+<li><code>valid?</code> と <code>errors.full_messages</code> でルール違反の理由を確かめられる</li>
+<li>存在性・長さ・形式・一意性のバリデーションを書いた</li>
+<li>バリデーションとデータベースの制約を二重にかける理由を説明できる</li>
+<li>FactoryBot の型を使ってモデルのテストを書き、すべて通った</li>
+</ul>
+</div>
+
 <div class="pnav"><button class="nb" onclick="go(5)">← 第5章へ</button><button class="nb" onclick="go(7)">第7章へ →</button></div>
 </div>
 
