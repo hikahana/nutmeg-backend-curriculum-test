@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>バックエンド開発カリキュラム</title>
+<meta name="claude:search" content="プログラミング未経験から Ruby on Rails でチーム開発に参加できるまでを目指す、章立てのバックエンド開発教材です。左のサイドバー（スマホでは上部の章セレクト）で章を切り替え、Docker での環境構築、MVC、テスト、認証・認可などを手順とコード例つきで学びます。紺色のサイドバーと白い本文、暗い背景のコードブロックで構成された、技術書やオンライン講座のようなドキュメントページです。">
 <style>
 :root{
   --navy:#0f2744; --navy-mid:#1a3a5c; --navy-light:#234875;
@@ -239,6 +240,46 @@ code{font-family:var(--mono);font-size:.86em;background:var(--g100);color:var(--
   .chapter{padding:24px 20px 48px}
   .tgrid{grid-template-columns:1fr}
   .ch-head h2{font-size:24px}
+}
+
+/* ── スマホ対応 ── */
+.tbl td{overflow-wrap:anywhere}
+.mock-url{overflow-wrap:anywhere}
+.cfile{overflow-wrap:anywhere;min-width:0}
+code{overflow-wrap:anywhere}
+.nb:focus-visible,.etab:focus-visible,.nav-item:focus-visible,#mobsel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:860px){
+  body{display:block;overflow-x:clip}
+  #mobnav select{font-size:16px;min-height:44px}
+  .chapter{max-width:none}
+  .etab{min-height:44px}
+  .nb{min-height:44px}
+}
+@media(max-width:600px){
+  .chapter{padding:20px 16px 40px}
+  .ch-head{padding-bottom:18px;margin-bottom:24px}
+  .ch-head h2{font-size:22px}
+  .ch-sum{font-size:14.5px}
+  .goalbox,.pre{padding:16px}
+  .tc{padding:14px}
+  .step{gap:12px}
+  .cb pre{padding:12px;font-size:12px}
+  .tree{padding:12px;font-size:12px}
+  .mock-body{padding:14px}
+  .flow{padding:12px;gap:6px}
+  .pnav{flex-wrap:wrap}
+  .nb{flex:1 1 140px}
+  .tbl{font-size:13px}
+  .tbl th,.tbl td{padding:8px 10px}
+  .tbl.stack thead{display:none}
+  .tbl.stack,.tbl.stack tbody{display:block}
+  .tbl.stack tr{display:block;border-top:1px solid var(--g200);padding:8px 0}
+  .tbl.stack tr:first-child{border-top:2px solid var(--navy)}
+  .tbl.stack td{display:flow-root;border:0;padding:3px 10px 3px 7.6em;background:none!important}
+  .tbl.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.1em;
+    font-size:11.5px;font-weight:700;color:var(--g500);line-height:1.7;padding-top:1px}
+  .tbl.stack td:empty{display:none}
+  .tbl.stack tr:nth-child(even){background:var(--g100)}
 }
 </style>
 </head>
@@ -4415,6 +4456,23 @@ for(var g=0;g<groups.length;g++){
     }
   })(groups[g]);
 }
+
+// スマホ表示用：3列以上の表はセルに見出しを付けて縦積みにする
+(function(){
+  var tbls = document.querySelectorAll('table.tbl');
+  for(var i=0;i<tbls.length;i++){
+    var t = tbls[i], head = t.rows[0];
+    if(!head || head.cells.length < 3) continue;
+    t.classList.add('stack');
+    for(var r=1;r<t.rows.length;r++){
+      var cs = t.rows[r].cells;
+      for(var c=0;c<cs.length;c++){
+        var h = head.cells[c];
+        cs[c].setAttribute('data-l', h ? h.textContent : '');
+      }
+    }
+  }
+})();
 </script>
 </body>
 </html>
