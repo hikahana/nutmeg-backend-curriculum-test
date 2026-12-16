@@ -98,8 +98,9 @@ code{font-family:var(--mono);font-size:.86em;background:var(--g100);color:var(--
   padding:18px 22px;margin-bottom:26px}
 .goalbox .gh{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:12px}
 .goalbox ul{list-style:none;display:flex;flex-direction:column;gap:8px}
-.goalbox li{font-size:14px;color:var(--g700);display:flex;gap:9px;line-height:1.7}
-.goalbox li::before{content:'✓';color:var(--green);font-weight:700;flex-shrink:0}
+/* flex にすると文中の code ごとに列が分かれて細く潰れるので、block ＋ 絶対配置の印にする */
+.goalbox li{font-size:14px;color:var(--g700);line-height:1.7;position:relative;padding-left:19px}
+.goalbox li::before{content:'✓';color:var(--green);font-weight:700;position:absolute;left:0;top:0}
 
 /* ── 前提知識 ── */
 .pre{background:var(--pre-bg);border:1px solid var(--amber-br);border-radius:12px;
@@ -172,9 +173,9 @@ code{font-family:var(--mono);font-size:.86em;background:var(--g100);color:var(--
 
 /* ── チェックリスト ── */
 .ck{list-style:none;display:flex;flex-direction:column;gap:8px}
-.ck li{display:flex;gap:10px;font-size:13.5px;color:var(--g700);background:var(--card);
-  border:1px solid var(--g200);border-radius:6px;padding:11px 14px;line-height:1.7}
-.ck li::before{content:'□';color:var(--g300);font-size:16px;flex-shrink:0}
+.ck li{position:relative;font-size:13.5px;color:var(--g700);background:var(--card);
+  border:1px solid var(--g200);border-radius:6px;padding:11px 14px 11px 40px;line-height:1.7}
+.ck li::before{content:'□';color:var(--g300);font-size:16px;line-height:23px;position:absolute;left:14px;top:11px}
 
 /* ── ミニ練習 ── */
 .pr{background:var(--amber-bg);border:1px dashed var(--amber-br);border-radius:10px;
@@ -267,6 +268,10 @@ code{overflow-wrap:anywhere}
   .tree{padding:12px;font-size:12px}
   .mock-body{padding:14px}
   .flow{padding:12px;gap:6px}
+  /* 狭い画面では箱を縦1列に並べ、矢印を下向きにする */
+  .flow{flex-direction:column;align-items:stretch}
+  .flow .fnode{text-align:center}
+  .flow .farr{align-self:center;transform:rotate(90deg);line-height:1}
   .pnav{flex-wrap:wrap}
   .nb{flex:1 1 140px}
   .tbl{font-size:13px}
