@@ -12,9 +12,9 @@
 | --- | --- | --- |
 | 第1章 環境構築と GitHub | 第1章 | Cloud9 / `gem install rails` → Docker、Bitbucket → GitHub、Heroku デプロイは任意 |
 | 第2章 scaffold で全体像 | 第2章 | 別アプリ（toy_app）は作らず、sample_app のお試しブランチで User / Micropost を scaffold し、章末でロールバックしてブランチごと捨てる。先に仕様 YAML を書く。関連付け（2.3）も扱う |
-| 第3章 静的ページとテスト | 第3章 | minitest → RSpec + FactoryBot。Red/Green/Refactor は「検算」として軽く。Guard 等の高度なセットアップは不要 |
-| 第4章 Rails 風味の Ruby | 第4章 | ほぼ同じ。4.3.4（stylesheet_link_tag）は Tailwind 構成に合わせて題材を差し替え |
-| 第5章 ビューとレイアウト | 第5章 | Bootstrap / Sass / アセットパイプライン → Tailwind。HTML / CSS / ERB 基礎を前段に追加 |
+| 第3章 Rails 風味の Ruby | 第4章 | ほぼ同じ。4.3.4（stylesheet_link_tag）は Tailwind 構成に合わせて題材を差し替え |
+| 第4章 静的ページとテスト（HTML 入門） | 第3章 | minitest → RSpec + FactoryBot。Red/Green/Refactor は「検算」として軽く。Guard 等の高度なセットアップは不要 |
+| 第5章 見た目とレイアウト | 第5章 | Bootstrap / Sass / アセットパイプライン → Tailwind。HTML / CSS / ERB 基礎を前段に追加 |
 | 第6章 User モデル | 第6章 | 6.3（has_secure_password）は扱わない。パスワードは新7章で Devise と一緒に扱う（HANDOFF.md §8） |
 | 第7章 認証（Devise）と E2E | 第7章 + 第8章 + 第9章 | 登録もログインも手実装 → Devise。原典7章の Strong Parameters・flash は Devise の登録画面に name を足す場面で扱う。統合テスト → Capybara。原典の仕組み（session / cookies / remember トークン）は図解の題材として使う。Gravatar・7.5 本番デプロイはスコープ外 |
 | 第8章 認可とユーザー管理 | 第10章 | 原典7章の form_for とエラー表示は、ここのユーザー編集（原典10.1）で form_with と Turbo の 422 に置き換えて扱う。before_action の手書き認可 → Pundit、will_paginate → kaminari、Faker の seed は流用可 |

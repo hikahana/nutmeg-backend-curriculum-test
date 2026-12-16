@@ -49,25 +49,25 @@
 | RESTful アクションは7つ載っているが、実際に使うのは index / show / create / update / destroy | ✅ 5つを主役、new / edit は補助として説明 |
 | コンソール操作になるので CLI 操作に慣れさせる必要あり | ✅ pwd / ls / cd の節とミニ練習 |
 
-### 旧3章 → 新3章 静的ページとテスト
+### 旧3章 → 新4章 静的ページとテスト
 
 | 指摘 | 状態 |
 | --- | --- |
-| RSpec・FactoryBot・Capybara の説明を追加（RSpec＝テスト、FactoryBot＝テストデータの雛形、Capybara＝ブラウザ操作・E2E） | ✅ RSpec と FactoryBot は3章、Capybara は7章と明記 |
+| RSpec・FactoryBot・Capybara の説明を追加（RSpec＝テスト、FactoryBot＝テストデータの雛形、Capybara＝ブラウザ操作・E2E） | ✅ RSpec と FactoryBot は4章、Capybara は7章と明記 |
 | 参考：https://qiita.com/ishikawa_slj/items/95249f07039eb51db313 | — |
 
-### 旧4章 → 新4章 Rails 風味の Ruby
+### 旧4章 → 新3章 Rails 風味の Ruby
 
 | 指摘 | 状態 |
 | --- | --- |
 | 情報が少ない | ✅ 4種のデータ・ブロック・nil・クラスと継承・Rails の書き方を、既出のコードと結び付けて説明 |
-| Ruby の基本文法を4章でやってよいか（2・3章で既にコードを見ている） | ✅ 冒頭で「なぜ4章か」を説明 |
+| Ruby の基本文法を4章でやってよいか（2・3章で既にコードを見ている） | ✅ 2026-12-16 に第3章へ移動（静的ページより前）。冒頭で「なぜ3章か」を説明（`HANDOFF.md` §10） |
 
-### 旧5章 → 新5章 ビューとレイアウト
+### 旧5章 → 新5章 見た目とレイアウト
 
 | 指摘 | 出所 | 状態 |
 | --- | --- | --- |
-| いきなり Tailwind CSS が出てくる。それまでに CSS を学ぶ箇所がない | Seeds | ✅ HTML タグ表と素の CSS を先に書いてから Tailwind へ |
+| いきなり Tailwind CSS が出てくる。それまでに CSS を学ぶ箇所がない | Seeds | ✅ 素の CSS を先に書いてから Tailwind へ。HTML タグ表は第4章の冒頭に移動 |
 | そもそもビューは要るか。API 疎通なら CLI で完結できそう。ERB は書くべきか | 花田 | ✅ ビューは採用し、章末の補足で理由を説明 |
 
 ### 旧6章 → 新6章 User モデル
