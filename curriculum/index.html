@@ -314,7 +314,7 @@ code{overflow-wrap:anywhere}
   <div class="pgroup">
     <div class="plabel">Phase 1 — 基礎</div>
     <div class="nav-item" data-ch="1"><span class="n">1</span>環境構築とGitHub</div>
-    <div class="nav-item" data-ch="2"><span class="n">2</span>Toyアプリ（MVC入門）</div>
+    <div class="nav-item" data-ch="2"><span class="n">2</span>全体像をつかむ（MVC入門）</div>
     <div class="nav-item" data-ch="3"><span class="n">3</span>静的ページとテスト</div>
     <div class="nav-item" data-ch="4"><span class="n">4</span>Rails風味のRuby</div>
   </div>
@@ -338,7 +338,7 @@ code{overflow-wrap:anywhere}
   <select id="mobsel" aria-label="章を選ぶ">
     <option value="0">概要・進め方・環境</option>
     <option value="1">第1章 環境構築とGitHub</option>
-    <option value="2">第2章 Toyアプリ（MVC入門）</option>
+    <option value="2">第2章 全体像をつかむ（MVC入門）</option>
     <option value="3">第3章 静的ページとテスト</option>
     <option value="4">第4章 Rails風味のRuby</option>
     <option value="5">第5章 ビューとレイアウト</option>
@@ -457,7 +457,7 @@ code{overflow-wrap:anywhere}
 <thead><tr><th>章</th><th>内容</th><th>この章で作るもの</th></tr></thead>
 <tbody>
 <tr><td>1</td><td>環境構築と GitHub</td><td>動く Rails アプリの土台</td></tr>
-<tr><td>2</td><td>Toy アプリ（MVC 入門）</td><td>使い捨ての練習用 CRUD アプリ</td></tr>
+<tr><td>2</td><td>scaffold で全体像をつかむ（MVC 入門）</td><td>（お試し用のブランチで作り、最後に捨てる）</td></tr>
 <tr><td>3</td><td>静的ページとテスト</td><td>トップページ・About ページ</td></tr>
 <tr><td>4</td><td>Rails 風味の Ruby</td><td>（文法の整理回。成果物なし）</td></tr>
 <tr><td>5</td><td>ビューとレイアウト</td><td>共通ヘッダー・フッター付きの画面</td></tr>
@@ -746,19 +746,21 @@ git push -u origin main           <span class="cm"># GitHub へ送信</span></pr
 <div class="ch-head">
   <div class="tag">Phase 1 — 基礎</div>
   <div class="num">第 2 章</div>
-  <h2>Toy アプリケーション（MVC 入門）</h2>
-  <p class="ch-sum">練習用の小さなアプリ「toy_app」を作り、Rails の全体像をつかみます。<b>scaffold（スキャフォールド）</b>という自動生成機能を使うと、ユーザーの登録・一覧・編集・削除ができる画面が数行のコマンドで完成します。完成したものを動かしながら、「ブラウザで URL を開いてから画面が出るまでに、裏で何が起きているか」を追いかけるのがこの章の目的です。toy_app はこの章が終わったら使いません。第3章からは第1章の sample_app に戻り、同じ仕組みを自分の手で一つずつ作っていきます。</p>
+  <h2>scaffold で全体像をつかむ（MVC 入門）</h2>
+  <p class="ch-sum">第1章で作った sample_app の中で、<b>scaffold（スキャフォールド）</b>という自動生成機能を試し、Rails の全体像をつかみます。scaffold を使うと、ユーザーの登録・一覧・編集・削除ができる画面が数行のコマンドで完成します。完成したものを動かしながら、「ブラウザで URL を開いてから画面が出るまでに、裏で何が起きているか」を追いかけるのがこの章の目的です。<br>ただし scaffold が作るコードは「何でも入り」で、本番のアプリにはそのまま使いません。そこでこの章は、Git の<b>お試し用のブランチ</b>の上で作業し、全体像を見終わったら<b>ブランチごと捨てます</b>。第3章からは、きれいなままの sample_app に、同じ仕組みを自分の手で一つずつ作っていきます。</p>
 </div>
 
 <div class="goalbox">
   <div class="gh">この章が終わると、できるようになること</div>
   <ul>
-    <li>ターミナルで <code>pwd</code> <code>ls</code> <code>cd</code> を使い、作業フォルダを行き来できる</li>
+    <li>ターミナルで <code>pwd</code> <code>ls</code> <code>cd</code> を使い、今いるフォルダを確かめながら作業できる</li>
+    <li>Git のブランチを作って試し、うまくいかなければブランチごと捨てられる</li>
     <li>作るものを仕様 YAML に書き、そこから <code>rails generate scaffold</code> のコマンドを組み立てられる</li>
     <li>ブラウザで URL を開いたときの処理の流れ（ルーティング → コントローラ → モデル → ビュー）を説明できる</li>
     <li>主役の5つのアクション（index / show / create / update / destroy）と HTTP メソッドの対応を言える</li>
     <li>モデルにバリデーション（入力ルール）と関連付け（has_many / belongs_to）を書き足せる</li>
     <li>Rails コンソールでデータを作ったり取り出したりできる</li>
+    <li><code>db:rollback</code> でマイグレーションを取り消し、データベースを元に戻せる</li>
   </ul>
 </div>
 
@@ -788,11 +790,16 @@ git push -u origin main           <span class="cm"># GitHub へ送信</span></pr
   <div class="d">データベースの表（テーブル）を作ったり、列（カラム）を足したりするための<b>指示書</b>です。Ruby で書かれたファイルとして <code>db/migrate/</code> に溜まっていき、<code>rails db:migrate</code> を実行すると、まだ実行していない指示書が順番にデータベースへ反映されます。指示書がファイルとして残るので、チームの誰の PC でも同じ形のデータベースを再現できます。</div>
   <span class="a">たとえるなら：日付つきのリフォーム指示書の束。上から順に実行すれば、誰がやっても同じ間取りになる</span>
 </div>
+<div class="pi">
+  <div class="t">Git のブランチとは</div>
+  <div class="d">作業用の「枝分かれ」です。main（本流）から枝を分けて作業すれば、枝の上でどれだけファイルを足したり壊したりしても、main は無傷のままです。うまくいった変更は main に取り込み（マージ、第3章）、要らなくなった変更は枝ごと捨てられます。チーム開発では、1つの作業ごとにブランチを切るのが基本です。この章では「試して、捨てる」側の使い方を体験します。</div>
+  <span class="a">たとえるなら：原本をコピーして、コピーの方に書き込む。うまくいったら原本に反映し、失敗したらコピーを捨てればいい</span>
+</div>
 </div>
 
 <div class="section">
 <div class="st">完成イメージ</div>
-<p class="x">この章を終えると、ユーザーと投稿（マイクロポスト）を登録・一覧表示・編集・削除できる、飾り気のないアプリができあがります。</p>
+<p class="x">この章の途中で、ユーザーと投稿（マイクロポスト）を登録・一覧表示・編集・削除できる、飾り気のないアプリができあがります。章の最後にはこれをブランチごと捨てて、sample_app を第1章の終わりと同じ状態に戻します。</p>
 <div class="mock">
   <div class="mock-bar"><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-dot"></div><div class="mock-url">http://localhost:3000/users/1</div></div>
   <div class="mock-body">
@@ -805,7 +812,7 @@ git push -u origin main           <span class="cm"># GitHub へ送信</span></pr
     <div style="margin-top:8px"><span style="border:1px solid #999;border-radius:3px;padding:1px 6px;background:#eee">Destroy this user</span></div>
   </div>
 </div>
-<div class="mock-cap">▲ 第2章のゴール：ユーザーの詳細ページに、そのユーザーの投稿が並ぶ</div>
+<div class="mock-cap">▲ お試しブランチで作る画面：ユーザーの詳細ページに、そのユーザーの投稿が並ぶ</div>
 <p class="x">作るデータは2種類だけです。</p>
 <table class="tbl">
 <thead><tr><th>データ</th><th>持っている項目</th><th>ルール</th></tr></thead>
@@ -818,7 +825,7 @@ git push -u origin main           <span class="cm"># GitHub へ送信</span></pr
 
 <div class="section">
 <div class="st">準備：ターミナルで迷子にならないために</div>
-<p class="x">この章では、第1章の <code>sample_app</code> とは別のフォルダに新しいアプリを作ります。フォルダを移動する場面が増えるので、先にターミナルの「今どこにいるか」を確かめる操作を練習しておきます。ターミナルには常に<b>今いるフォルダ（カレントディレクトリ）</b>があり、コマンドはそのフォルダを基準に実行されます。<code>docker compose</code> のコマンドも、<code>docker-compose.yml</code> があるフォルダで打たないと動きません。</p>
+<p class="x">この章からは、ファイルを開いたりコマンドを打ったりする場面が一気に増えます。先にターミナルの「今どこにいるか」を確かめる操作を練習しておきます。ターミナルには常に<b>今いるフォルダ（カレントディレクトリ）</b>があり、コマンドはそのフォルダを基準に実行されます。<code>docker compose</code> のコマンドも、<code>docker-compose.yml</code> があるフォルダで打たないと動きません。</p>
 <table class="tbl">
 <thead><tr><th>コマンド</th><th>意味</th><th>使う場面</th></tr></thead>
 <tbody>
@@ -862,30 +869,27 @@ ls
 <div class="steps">
 
 <div class="step"><div class="snum">1</div><div class="sbody">
-<div class="stitle">sample_app を止めて、toy_app のフォルダを作る</div>
-<div class="sd">sample_app のサーバーが動いたままだと、3000番ポートの取り合いになって toy_app が起動できません。先に止めておきます。sample_app のサーバーを動かしているターミナルで <code>Ctrl + C</code> を押してから、次を実行します。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre><span class="cm"># sample_app のフォルダで実行する</span>
-docker compose down</pre></div>
-<div class="sd">次に、sample_app の隣に toy_app のフォルダを作り、第1章で書いた Docker の設定ファイル2つをコピーします。中身は同じものを使い回せます。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>cd ..                                  <span class="cm"># sample_app の1つ上へ</span>
-mkdir toy_app                          <span class="cm"># toy_app フォルダを作る</span>
-cd toy_app
-cp ../sample_app/Dockerfile .          <span class="cm"># 「.」は「今いるフォルダへ」の意味</span>
-cp ../sample_app/docker-compose.yml .
-code .                                 <span class="cm"># VS Code で開く</span></pre></div>
-<div class="note"><b>Windows ネイティブ（PowerShell）の場合：</b>上のコマンドはそのまま動きます。PowerShell の <code>cp</code> は <code>Copy-Item</code> の別名で、<code>/</code> 区切りのパスも受け付けます。</div>
+<div class="stitle">sample_app を起動し、きれいな状態か確かめる</div>
+<div class="sd"><code>sample_app</code> のフォルダにいることを <code>pwd</code> で確かめてから、サーバーを起動します（第1章の続きで動いたままなら、そのままで構いません）。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>pwd                  <span class="cm"># → …/sample_app になっていること</span>
+docker compose up</pre></div>
+<div class="sd">サーバーを動かしたまま<b>別のターミナル</b>を開き、同じく <code>sample_app</code> のフォルダで次を実行します。ここから先のコマンドは、すべてこちらのターミナルで打ちます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git status
+<span class="cm"># → On branch main</span>
+<span class="cm"># → nothing to commit, working tree clean</span></pre></div>
+<div class="sd"><code>git status</code> は「今どのブランチにいて、記録していない変更があるか」を表示するコマンドです。<code>nothing to commit, working tree clean</code> は「記録していない変更は何もない、きれいな状態」という意味です。第1章の最後でコミットしたので、こうなっているはずです。</div>
+<div class="warn"><b>ファイル名が赤く表示されたら：</b>第1章でコミットし忘れた変更があります。第1章の手順7のとおり <code>git add .</code> と <code>git commit</code> をしてから進んでください。きれいな状態から始めないと、章の最後で捨てるときに第1章の成果まで巻き込んでしまいます。</div>
 </div></div>
 
 <div class="step"><div class="snum">2</div><div class="sbody">
-<div class="stitle">toy_app の雛形を作る（第1章の復習）</div>
-<div class="sd">第1章の手順3〜5と同じことを、アプリ名を <code>toy_app</code> にして行います。フォルダごとにライブラリの保存領域が別になるので、ライブラリのインストールにまた数分かかります。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose build
-docker compose run --rm web bash -c <span class="str">"gem install rails -v '~&gt; 8.1.0' &amp;&amp; rails new . --name=toy_app --database=postgresql --skip-test --skip-docker --skip-kamal --skip-ci"</span></pre></div>
-<div class="sd"><code>config/database.yml</code> の <code>default:</code> に、第1章と同じ3行（<code>host: db</code> <code>username: postgres</code> <code>password: password</code>）を書き足してから、データベースを作って起動します。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose run --rm web bin/rails db:create
-<span class="cm"># → Created database 'toy_app_development' と 'toy_app_test' の2行が出る</span>
-docker compose up</pre></div>
-<div class="hint"><b>確認：</b><code>http://localhost:3000</code> で Rails のウェルカムページが出れば準備完了です。ここから先のコマンドは、サーバーを動かしたまま<b>別のターミナル</b>（<code>toy_app</code> フォルダ）で打ちます。</div>
+<div class="stitle">お試し用のブランチを作る</div>
+<div class="sd">この章の作業は、すべて <code>try-scaffold</code> という名前のブランチの上で行います。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch -c try-scaffold   <span class="cm"># try-scaffold という枝を作って、そこに移る</span>
+git branch                   <span class="cm"># ブランチの一覧。今いる枝に * が付く</span>
+<span class="cm"># →   main</span>
+<span class="cm"># → * try-scaffold</span></pre></div>
+<div class="sd"><code>git switch</code> は「ブランチを移る」コマンドで、<code>-c</code>（create）を付けると「新しく作ってから移る」になります。ここから先に作るファイルや変更は、すべて try-scaffold の側に乗ります。main は第1章の終わりの状態のまま残ります。</div>
+<div class="note"><b>Git のコマンドはホストで打ちます。</b>Git は自分の PC に入っているので、<code>docker compose exec</code> は付けません。「Rails のコマンドはコンテナ内、Git のコマンドはホスト」と覚えておきましょう。</div>
 </div></div>
 
 <div class="step"><div class="snum">3</div><div class="sbody">
@@ -893,7 +897,7 @@ docker compose up</pre></div>
 <div class="sd">いきなりコマンドを打つ前に、「何を作るか」をファイルに書きます。これが本カリキュラムの進め方（SDD）の第一歩です。VS Code で <code>docs</code> フォルダ、その中に <code>specs</code> フォルダを作り、<code>user.yml</code> を新規作成します。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml</span></div><pre><span class="cm"># モデルの名前（英語・単数形・先頭は大文字）</span>
 <span class="fn">model:</span> User
-<span class="fn">description:</span> toy_app を使う人
+<span class="fn">description:</span> アプリを使う人
 
 <span class="cm"># 持っている項目（データベースの列になる）</span>
 <span class="fn">attributes:</span>
@@ -923,7 +927,7 @@ docker compose up</pre></div>
 <div class="sd">仕様から組み立てたコマンドを実行します。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate scaffold User name:string email:string</pre></div>
 <div class="sd"><code>create</code> から始まる行がずらっと表示されます。1行が1ファイルです。主なものを MVC に当てはめると次のようになります。</div>
-<div class="tree"><span class="d">toy_app/</span>
+<div class="tree"><span class="d">sample_app/</span>
 ├── <span class="d">app/</span>
 │   ├── <span class="d">models/</span>
 │   │   └── <span class="h">user.rb</span>                  <span class="c"># M：ユーザーのデータとルール</span>
@@ -1144,7 +1148,7 @@ docker compose exec web bin/rails db:migrate</pre></div>
 <div class="stitle">Rails コンソールでデータを直接さわる</div>
 <div class="sd"><b>Rails コンソール</b>は、アプリの中に入り込んで、Ruby のコードを1行ずつ試せる対話型の道具です。画面を作らなくても、モデルの動きをすぐに確かめられます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails console</pre></div>
-<div class="sd"><code>toy-app(dev)&gt;</code> のような表示が出たら、コンソールの中です。ここに Ruby のコードを打って Enter を押すと、結果がすぐに返ってきます。次の4行を1行ずつ試してみましょう。</div>
+<div class="sd"><code>sample-app(dev)&gt;</code> のような表示が出たら、コンソールの中です。ここに Ruby のコードを打って Enter を押すと、結果がすぐに返ってきます。次の4行を1行ずつ試してみましょう。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>user = <span class="cl">User</span>.create(name: <span class="str">"花子"</span>, email: <span class="str">"hanako@example.com"</span>)   <span class="cm"># ユーザーを作って保存</span>
 user.microposts.create(content: <span class="str">"こんにちは"</span>)   <span class="cm"># 花子の投稿を作る（user_id は自動で入る）</span>
 user.microposts                               <span class="cm"># 花子の投稿一覧</span>
@@ -1179,20 +1183,19 @@ user.microposts                               <span class="cm"># 花子の投稿
 <tr><td>読みやすさ</td><td>生成されたコードが多く、どこが大事か分かりにくい</td><td>第3章以降、必要なものだけを自分で書く</td></tr>
 </tbody>
 </table>
-<div class="sd">最後に toy_app を片付けます。サーバーのターミナルで <code>Ctrl + C</code> を押してから実行してください。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose down       <span class="cm"># toy_app のコンテナを止める</span>
-cd ../sample_app          <span class="cm"># 第3章は sample_app で進める</span></pre></div>
-<div class="note"><b>toy_app を GitHub に上げるかは任意です。</b>練習用なので、手元に残しておくだけで構いません。上げたい場合は、第1章の手順1・7と同じ要領で <code>toy_app</code> リポジトリを作って push します。</div>
+<div class="sd">だからこそ、このコードは sample_app の main には取り込みません。下の「まとめの練習」で一通りいじったら、章の最後でブランチごと片付けます。</div>
 </div>
 
 <div class="section">
 <div class="st">つまずきポイント</div>
-<div class="err"><b>「port is already allocated」と出て起動しない</b><br>sample_app のコンテナが動いたままです。<code>cd ../sample_app</code> で移動して <code>docker compose down</code> を実行してから、toy_app に戻って起動し直してください。</div>
-<div class="err"><b>「no configuration file provided: not found」と出る</b><br><code>docker-compose.yml</code> がないフォルダでコマンドを打っています。<code>pwd</code> で今いる場所を確かめ、<code>cd</code> で <code>toy_app</code> に移動してください。</div>
+<div class="err"><b>「no configuration file provided: not found」と出る</b><br><code>docker-compose.yml</code> がないフォルダでコマンドを打っています。<code>pwd</code> で今いる場所を確かめ、<code>cd</code> で <code>sample_app</code> に移動してください。</div>
 <div class="err"><b>画面に「ActiveRecord::PendingMigrationError」「Migrations are pending」と出る</b><br>マイグレーション（指示書）を作ったのに、まだ実行していません。<code>docker compose exec web bin/rails db:migrate</code> を実行してから再読み込みしてください。画面上の「Run pending migrations」ボタンを押しても同じことができます。</div>
 <div class="err"><b>「ActiveRecord::InvalidForeignKey」と出てユーザーを削除できない</b><br>そのユーザーに投稿が残っています。ステップ9の <code>dependent: :destroy</code> を <code>user.rb</code> に書いたか確認してください。</div>
 <div class="err"><b>「User must exist」と出て投稿を保存できない</b><br>User 欄に、存在しないユーザーの番号が入っています。<code>/users</code> で実在するユーザーの番号（詳細ページの URL の末尾の数字）を確かめてください。</div>
 <div class="err"><b>コンソールから抜けられない</b><br><code>exit</code> と打って Enter を押します。入力の途中でおかしくなったときは、<code>Ctrl + C</code> で入力を取り消してから <code>exit</code> を打ちます。</div>
+<div class="err"><b>main に戻ったのに、users のファイルが残っている</b><br>try-scaffold でコミットせずに <code>git switch main</code> しました。<code>git switch try-scaffold</code> で戻り、ステップ12の <code>git add .</code> と <code>git commit</code> をしてから、もう一度 main に戻ってください。ブランチをもう消してしまった場合は、<code>git switch -c try-scaffold</code> で作り直してから同じ操作をします。</div>
+<div class="err"><b>main で <code>db:migrate:status</code> を実行すると「NO FILE」の行が出る</b><br><code>db:rollback</code> をせずに main に戻ったため、users と microposts の表がデータベースに残っています。指示書のファイルは捨てたブランチと一緒に消えたので、もう <code>db:rollback</code> では戻せません。サーバーのターミナルで <code>Ctrl + C</code> を押してサーバーを止め、<code>docker compose run --rm web bin/rails db:drop db:create</code> で開発用のデータベースを作り直してから、<code>docker compose up</code> で起動し直してください。この時点のデータベースには大事なデータが入っていないので、作り直して問題ありません。</div>
+<div class="err"><b>「error: The branch 'try-scaffold' is not fully merged」と出て消せない</b><br><code>git branch -d</code>（小文字）は、main に取り込んでいないブランチを消さないように止めてくれます。今回は取り込まずに捨てるのが目的なので、<code>-D</code>（大文字）で消します。</div>
 </div>
 
 <div class="section">
@@ -1211,9 +1214,55 @@ cd ../sample_app          <span class="cm"># 第3章は sample_app で進める<
 </div>
 
 <div class="section">
+<div class="st">片付け：お試しブランチを捨てる</div>
+<p class="x">全体像を見終わったので、この章で作ったものを片付けます。順番が大事です。<b>① データベースを元に戻す → ② ブランチに記録する → ③ main に戻る → ④ ブランチを消す</b>の順に進めます。</p>
+<div class="steps">
+
+<div class="step"><div class="snum">11</div><div class="sbody">
+<div class="stitle">データベースを元に戻す（ロールバック）</div>
+<div class="sd">ブランチを捨てても、<b>データベースの中身は Git の管理の外</b>にあるので元に戻りません。users と microposts の表は残ったままになります。先に、実行した2つのマイグレーションを取り消します。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails db:rollback STEP=2
+<span class="cm"># → == CreateMicroposts: reverting ==</span>
+<span class="cm"># → -- drop_table(:microposts)</span>
+<span class="cm"># → == CreateUsers: reverting ==</span>
+<span class="cm"># → -- drop_table(:users)</span></pre></div>
+<div class="sd"><code>db:rollback</code> は、マイグレーションを<b>逆向きに</b>実行するコマンドです。<code>create_table</code>（表を作る）の逆なので <code>drop_table</code>（表を消す）が実行されています。<code>STEP=2</code> は「新しいほうから2つ分」という意味で、後から作った microposts、先に作った users の順に取り消されます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails db:migrate:status
+<span class="cm"># →  Status   Migration ID    Migration Name</span>
+<span class="cm"># →   down    20XXXXXXXXXXXX  Create users</span>
+<span class="cm"># →   down    20XXXXXXXXXXXX  Create microposts</span></pre></div>
+<div class="sd"><code>db:migrate:status</code> は、指示書ごとに「実行済み（up）か、未実行（down）か」を一覧にします。2つとも <code>down</code> になっていれば、データベースは scaffold を試す前の状態に戻っています。</div>
+<div class="warn"><b>この手順は、必ずブランチを消す前に行います。</b>ロールバックには指示書のファイルが必要です。先にブランチを捨てると指示書も一緒に消え、<code>db:rollback</code> では戻せなくなります（戻し忘れたときの直し方は「つまずきポイント」にあります）。</div>
+</div></div>
+
+<div class="step"><div class="snum">12</div><div class="sbody">
+<div class="stitle">ブランチに記録してから、main に戻って消す</div>
+<div class="sd">捨てるブランチなのにコミットするのは、意外に思えるかもしれません。Git は、<b>コミットしていない変更を、ブランチを移るときに一緒に持っていきます</b>。コミットせずに main に戻ると、scaffold で作ったファイルが main 側にもそのまま残ってしまいます。try-scaffold に記録して置いていくことで、main に戻ったときに消えるようになります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .                                    <span class="cm"># 全部の変更を候補に入れる</span>
+git commit -m <span class="str">"scaffold のお試し（このブランチは捨てる）"</span>
+git switch main                              <span class="cm"># 本流に戻る</span>
+git branch -D try-scaffold                   <span class="cm"># お試しブランチを消す</span>
+<span class="cm"># → Deleted branch try-scaffold (was 1a2b3c4).</span></pre></div>
+<div class="sd"><code>-D</code> が大文字なのには理由があります。小文字の <code>-d</code> は「main に取り込み済みのブランチだけ消す」安全な消し方で、今回のように取り込んでいないブランチには <code>error: The branch 'try-scaffold' is not fully merged</code> と言って止めてくれます。大文字の <code>-D</code> は「取り込んでいなくても消す」という意味です。消した記録は戻せないので、<b>本当に要らないブランチにだけ</b>使います。</div>
+<div class="sd">最後に、元の状態に戻ったことを確かめます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git status
+<span class="cm"># → On branch main</span>
+<span class="cm"># → nothing to commit, working tree clean</span>
+ls app/models
+<span class="cm"># → application_record.rb  concerns（user.rb と micropost.rb はない）</span></pre></div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails db:migrate:status
+<span class="cm"># → 見出しの行だけが出て、指示書の行は1つもない</span></pre></div>
+<div class="hint"><b>確認：</b>ブラウザで <code>http://localhost:3000/users</code> を開くと、今度は「Routing Error」になります。<code>http://localhost:3000</code> では第1章の「Hello, world!」が表示されます。これで sample_app は第1章の終わりと同じ状態です。第3章では、ここに必要なものだけを自分の手で書いていきます。</div>
+<div class="note"><b>docs/specs/ の仕様 YAML も一緒に消えました。</b>この章の仕様は練習用です。第3章で、本番用の仕様を改めて書き始めます。</div>
+</div></div>
+
+</div>
+</div>
+
+<div class="section">
 <div class="st">完了チェックリスト</div>
 <ul class="ck">
-<li><code>pwd</code> <code>ls</code> <code>cd</code> で、sample_app と toy_app のフォルダを行き来できた</li>
+<li><code>git status</code> で main がきれいな状態なのを確かめてから、<code>try-scaffold</code> ブランチを作った</li>
 <li><code>docs/specs/user.yml</code> と <code>micropost.yml</code> を書き、そこから scaffold のコマンドを組み立てた</li>
 <li>ブラウザでユーザーと投稿の作成・表示・編集・削除ができた</li>
 <li><code>/users</code> を開いたときの処理の流れ（ルーティング → コントローラ → モデル → ビュー）を説明できる</li>
@@ -1221,7 +1270,9 @@ cd ../sample_app          <span class="cm"># 第3章は sample_app で進める<
 <li>141文字以上の投稿がバリデーションで止められることを確認した</li>
 <li><code>has_many</code> と <code>belongs_to</code> の違いを説明できる</li>
 <li>Rails コンソールでデータを作り、<code>user.microposts</code> で取り出せた</li>
-<li>toy_app を <code>docker compose down</code> で止め、sample_app に戻った</li>
+<li><code>db:rollback STEP=2</code> でデータベースを戻し、<code>db:migrate:status</code> で2つとも down になったのを確かめた</li>
+<li>コミットしてから main に戻り、<code>git branch -D</code> でお試しブランチを消した</li>
+<li>main で <code>/users</code> が Routing Error になり、第1章の状態に戻ったのを確かめた</li>
 </ul>
 </div>
 
@@ -1233,7 +1284,7 @@ cd ../sample_app          <span class="cm"># 第3章は sample_app で進める<
   <div class="tag">Phase 1 — 基礎</div>
   <div class="num">第 3 章</div>
   <h2>静的ページとテスト入門</h2>
-  <p class="ch-sum">sample_app に戻り、About（このサイトについて）と Help（ヘルプ）のページを追加します。今回は scaffold に頼らず、<b>ルート・アクション・ビューの3つを自分の手で1つずつ書きます</b>。途中でわざとエラーを出し、エラーメッセージを手がかりに進む練習もします。後半では <b>RSpec</b> を導入し、「ページがちゃんと表示されるか」をコマンド1つで確かめられるようにします。</p>
+  <p class="ch-sum">第2章のお試しを片付けて第1章の状態に戻った sample_app に、About（このサイトについて）と Help（ヘルプ）のページを追加します。今回は scaffold に頼らず、<b>ルート・アクション・ビューの3つを自分の手で1つずつ書きます</b>。途中でわざとエラーを出し、エラーメッセージを手がかりに進む練習もします。後半では <b>RSpec</b> を導入し、「ページがちゃんと表示されるか」をコマンド1つで確かめられるようにします。</p>
 </div>
 
 <div class="goalbox">
@@ -1270,9 +1321,9 @@ cd ../sample_app          <span class="cm"># 第3章は sample_app で進める<
   <span class="a">たとえるなら：クッキーの型。型を1つ作っておけば、同じ形のクッキーを何枚でも抜ける。一部だけ変えたい（チョコチップを足したい）ときも、型を元に少し変えるだけで済む</span>
 </div>
 <div class="pi">
-  <div class="t">Git のブランチとは</div>
-  <div class="d">作業用の「枝分かれ」です。main（本流）から枝を分けて作業すれば、途中でコードが壊れても main は無傷のままです。作業が終わったら、枝の変更を main に取り込みます（マージ）。チーム開発では、1つの作業ごとにブランチを切るのが基本です。</div>
-  <span class="a">たとえるなら：原本をコピーして、コピーの方に書き込む。うまくいったら原本に反映し、失敗したらコピーを捨てればいい</span>
+  <div class="t">Git のマージとは</div>
+  <div class="d">ブランチで行った変更を、main（本流）に取り込むことです。第2章ではブランチを「試して捨てる」ために使いましたが、この章からは「作って、取り込む」ために使います。作業用のブランチで1つの機能を作り、できあがったら main にマージする。これがチーム開発の基本の流れで、以降の章もすべてこの形で進めます。</div>
+  <span class="a">たとえるなら：コピーに書き込んだ修正のうち、うまくいったものを原本に清書する</span>
 </div>
 <div class="note"><b>Capybara（カピバラ）について：</b>テストの道具にはもう1つ、ブラウザ操作を自動化する Capybara があります。こちらはフォームの入力やボタンのクリックを試す場面で必要になるので、<b>第7章</b>で導入します。</div>
 </div>
@@ -1307,7 +1358,7 @@ Finished in 0.25 seconds (files took 1.22 seconds to load)
 
 <div class="step"><div class="snum">1</div><div class="sbody">
 <div class="stitle">sample_app を起動し、作業用ブランチを作る</div>
-<div class="sd">第2章の最後で sample_app のフォルダに戻っているはずです。<code>pwd</code> で確かめてから、サーバーを起動します。</div>
+<div class="sd">第2章の最後で main ブランチに戻っているはずです。<code>pwd</code> で sample_app のフォルダにいることを確かめてから、サーバーを起動します（動いたままなら、そのままで構いません）。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>pwd                  <span class="cm"># → …/sample_app になっていること</span>
 docker compose up</pre></div>
 <div class="sd">別のターミナルで、この章の作業用のブランチを作ります。</div>
@@ -1315,7 +1366,7 @@ docker compose up</pre></div>
 git branch                   <span class="cm"># ブランチの一覧。今いる枝に * が付く</span>
 <span class="cm"># →   main</span>
 <span class="cm"># → * static-pages</span></pre></div>
-<div class="note"><b>Git のコマンドはホストで打ちます。</b>Git は自分の PC に入っているので、<code>docker compose exec</code> は付けません。「Rails のコマンドはコンテナ内、Git のコマンドはホスト」と覚えておきましょう。</div>
+<div class="sd">第2章と同じ作り方ですが、今回のブランチは捨てずに、章の最後で main に取り込みます。</div>
 </div></div>
 
 <div class="step"><div class="snum">2</div><div class="sbody">
@@ -1748,7 +1799,7 @@ taro.hello                  <span class="cm"># =&gt; "こんにちは、太郎�
 
 <div class="h3">種明かし：空っぽの user.rb が動いた理由</div>
 <div class="sd">第2章で、中身が空の User モデルが <code>User.all</code> でデータベースからデータを取り出せたのを覚えているでしょうか。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">toy_app/app/models/user.rb（第2章で生成されたもの）</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
+<div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb（第2章のお試しブランチで生成されたもの）</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
 <span class="kw">end</span></pre></div>
 <div class="sd">今なら読めます。「User は ApplicationRecord を継承したクラス」です。では ApplicationRecord の親は何でしょうか。コンソールで調べてみます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="cl">ApplicationRecord</span>.superclass             <span class="cm"># =&gt; ActiveRecord::Base</span>
@@ -2323,7 +2374,7 @@ git push</pre></div>
 <div class="step"><div class="snum">1</div><div class="sbody">
 <div class="stitle">ブランチを作り、仕様を書く</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch -c modeling-users</pre></div>
-<div class="sd">第2章の toy_app のときよりも、ルールを細かく決めます。</div>
+<div class="sd">第2章のお試しで作った User と同じ名前ですが、今度は本番用です。あのときよりもルールを細かく決めます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml</span></div><pre><span class="fn">model:</span> User
 <span class="fn">description:</span> Sample App に登録する人
 
@@ -2635,6 +2686,7 @@ git push</pre></div>
 <div class="st">つまずきポイント</div>
 <div class="err"><b>マイグレーションを書き換えたのに、データベースが変わらない</b><br>実行済みの指示書は、書き換えても再実行されません。<code>bin/rails db:rollback</code> で取り消してから <code>db:migrate</code> し直してください（ステップ3の注意も参照）。</div>
 <div class="err"><b>「ActiveRecord::PendingMigrationError」「Migrations are pending」と出る</b><br>まだ実行していないマイグレーションがあります。<code>docker compose exec web bin/rails db:migrate</code> を実行してください。</div>
+<div class="err"><b>db:migrate で「PG::DuplicateTable: ERROR: relation "users" already exists」と出る</b><br>第2章のお試しで作った users の表が、データベースに残っています（第2章の手順11の <code>db:rollback</code> をせずにブランチを消した場合に起きます）。サーバーのターミナルで <code>Ctrl + C</code> を押してサーバーを止め、<code>docker compose run --rm web bin/rails db:drop db:create db:migrate</code> でデータベースを作り直してから、<code>docker compose up</code> で起動し直してください。</div>
 <div class="err"><b>コンソールで「undefined method」と出て、書き足したバリデーションが効かない</b><br>コンソールは起動した時点のモデルを覚えています。<code>reload!</code> と打つか、コンソールを開き直してください。</div>
 <div class="err"><b>テストで「Email has already been taken」と出て、関係ないテストまで失敗する</b><br>FactoryBot の型で、メールアドレスが固定になっていませんか。<code>sequence(:email)</code> を使って、作るたびに違うアドレスになるようにしてください。</div>
 <div class="err"><b>sandbox を付け忘れて、試したデータが残ってしまった</b><br>コンソールで <code>User.destroy_all</code> を実行すると全ユーザーを消せます。開発用のデータベースなので、消しても問題ありません。</div>
@@ -4035,7 +4087,7 @@ git push</pre></div>
 </tbody>
 </table>
 <p class="x">そして何より、<b>仕様を書く → 実装する → テストで検算する</b> という進め方を、8章分くり返してきました。新しい機能を作るときも、同じ順で進めれば迷いません。</p>
-<div class="sdd"><b>次の一歩：</b>① 自分で新しいモデルを考えて、仕様 YAML から作ってみる（たとえば、第2章の Micropost を sample_app に作り直し、Pundit で「投稿の削除は本人だけ」を実装する）。② 画面を持たない API を作る（仕様は OpenAPI という形式で書きます）。③ 作ったアプリをインターネットに公開する（デプロイ）。困ったときは、付録A「困ったときは」を開いてください。</div>
+<div class="sdd"><b>次の一歩：</b>① 自分で新しいモデルを考えて、仕様 YAML から作ってみる（たとえば、第2章のお試しで作った Micropost を本番用として作り直し、Pundit で「投稿の削除は本人だけ」を実装する）。② 画面を持たない API を作る（仕様は OpenAPI という形式で書きます）。③ 作ったアプリをインターネットに公開する（デプロイ）。困ったときは、付録A「困ったときは」を開いてください。</div>
 </div>
 
 <div class="section">
@@ -4233,7 +4285,7 @@ Windows WSL / sample_app の main ブランチ</pre></div>
 │   ├── schema.rb                  <span class="c"># 今のデータベースの形。編集しない</span>
 │   └── seeds.rb                   <span class="c"># サンプルデータ（第8章）</span>
 ├── <span class="d">docs/</span>
-│   └── <span class="d">specs/</span>                     <span class="c"># 仕様 YAML（第2章〜）</span>
+│   └── <span class="d">specs/</span>                     <span class="c"># 仕様 YAML（第3章〜）</span>
 └── <span class="d">spec/</span>                          <span class="c"># テスト（第3章〜）</span>
     ├── rails_helper.rb            <span class="c"># テストの設定</span>
     ├── <span class="d">factories/</span>                 <span class="c"># FactoryBot の型（第6章）</span>
@@ -4315,7 +4367,7 @@ Windows WSL / sample_app の main ブランチ</pre></div>
 <tr><td>Git / GitHub</td><td>Git はコードの変更履歴を記録する仕組み。GitHub はそれをインターネット上で共有するサービス（第1章）</td></tr>
 <tr><td>リポジトリ</td><td>コードと変更履歴をまとめて保管する場所（第1章）</td></tr>
 <tr><td>コミット / push</td><td>コミットは手元に変更を記録すること。push は記録を GitHub に送ること（第1章）</td></tr>
-<tr><td>ブランチ / マージ</td><td>ブランチは作業用の枝分かれ。マージは枝の変更を本流に取り込むこと（第3章）</td></tr>
+<tr><td>ブランチ / マージ</td><td>ブランチは作業用の枝分かれ。マージは枝の変更を本流に取り込むこと（第2章・第3章）</td></tr>
 <tr><td>gem / Gemfile / bundle install</td><td>gem は Ruby の部品（ライブラリ）。Gemfile は使う gem の一覧。bundle install でインストールする（第3章）</td></tr>
 <tr><td>カレントディレクトリ</td><td>ターミナルが今いるフォルダ。pwd で確かめ、cd で移動する（第2章）</td></tr>
 <tr><td>Rails コンソール</td><td>アプリの中に入って Ruby を1行ずつ試せる道具（第2章・第4章）</td></tr>
@@ -4344,6 +4396,7 @@ Windows WSL / sample_app の main ブランチ</pre></div>
 <tr><td>インスタンス変数</td><td>@ 付きの変数。コントローラからビューへ値を渡すのに使う（第2章・第4章）</td></tr>
 <tr><td>Active Record</td><td>データベースを Ruby で操作するための仕組み。モデルの正体（第6章）</td></tr>
 <tr><td>マイグレーション</td><td>データベースの表を作ったり変えたりする指示書（第2章・第6章）</td></tr>
+<tr><td>ロールバック</td><td>実行したマイグレーションを逆向きに実行して取り消すこと。db:rollback（第2章・第6章）</td></tr>
 <tr><td>schema.rb</td><td>今のデータベースの形を Rails が書き出したファイル。編集しない（第6章）</td></tr>
 <tr><td>バリデーション</td><td>保存する前にデータがルールを守っているか確かめる仕組み（第2章・第6章）</td></tr>
 <tr><td>インデックス / ユニーク</td><td>表の索引。ユニークを付けると、その列の値の重複をデータベースが禁止する（第6章）</td></tr>

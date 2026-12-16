@@ -21,6 +21,7 @@
 - 全章に入れる要素は `HANDOFF.md` §6。既存の CSS クラス（`.goalbox` `.pre` `.mock` `.cb` + `.cwhere` `.etabs` / `.epanel` `.err` `.pr` `.ck` など）を使う
 - OS タブは macOS / Windows WSL / Windows ネイティブの3つ
 - 本文・コード中のコメントはすべて日本語
+- 第2章は別アプリ（toy_app）を作らず、sample_app のお試しブランチで scaffold して章末に捨てる（`HANDOFF.md` §9）。後の章で「第2章の〜」と書くときは、お試しブランチで作ったもの（今の sample_app には残っていない）として扱う
 - パスワードと登録画面は第7章で Devise とまとめて扱う（`HANDOFF.md` §8）。第6章では `has_secure_password` を使わず、登録フォームも自作しない
 
 ## 原典（Rails チュートリアル）の参照

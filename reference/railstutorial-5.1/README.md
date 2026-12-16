@@ -11,7 +11,7 @@
 | 本カリキュラム | 原典 | 主な差分 |
 | --- | --- | --- |
 | 第1章 環境構築と GitHub | 第1章 | Cloud9 / `gem install rails` → Docker、Bitbucket → GitHub、Heroku デプロイは任意 |
-| 第2章 Toy アプリ | 第2章 | 先に仕様 YAML を書く。Micropost と関連付け（2.3）を扱うかは要検討 |
+| 第2章 scaffold で全体像 | 第2章 | 別アプリ（toy_app）は作らず、sample_app のお試しブランチで User / Micropost を scaffold し、章末でロールバックしてブランチごと捨てる。先に仕様 YAML を書く。関連付け（2.3）も扱う |
 | 第3章 静的ページとテスト | 第3章 | minitest → RSpec + FactoryBot。Red/Green/Refactor は「検算」として軽く。Guard 等の高度なセットアップは不要 |
 | 第4章 Rails 風味の Ruby | 第4章 | ほぼ同じ。4.3.4（stylesheet_link_tag）は Tailwind 構成に合わせて題材を差し替え |
 | 第5章 ビューとレイアウト | 第5章 | Bootstrap / Sass / アセットパイプライン → Tailwind。HTML / CSS / ERB 基礎を前段に追加 |
