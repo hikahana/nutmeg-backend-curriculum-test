@@ -183,6 +183,24 @@ code{font-family:var(--mono);font-size:.86em;background:var(--g100);color:var(--
 .pr-h{font-size:12px;font-weight:700;color:var(--amber);letter-spacing:.05em;margin-bottom:8px}
 .pr p{font-size:13.5px;color:var(--g700);line-height:1.9}
 
+/* ── 解答例（折りたたみ） ── */
+.ans{margin-top:12px;border-top:1px dashed var(--amber-br);padding-top:10px}
+.ans>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--amber);list-style:none;display:inline-flex;align-items:center;min-height:28px}
+.ans>summary::-webkit-details-marker{display:none}
+.ans>summary::before{content:'▸';margin-right:6px}
+.ans[open]>summary::before{content:'▾'}
+.ans-b{margin-top:6px}
+.ans-b p{font-size:13.5px;color:var(--g700);line-height:1.9;margin:6px 0}
+
+/* ── 確認の問い ── */
+.kq{list-style:none;display:flex;flex-direction:column;gap:8px}
+.kq li{position:relative;font-size:13.5px;background:var(--card);
+  border:1px solid var(--g200);border-radius:6px;padding:11px 14px 11px 40px;line-height:1.7}
+.kq li::before{content:'Q';position:absolute;left:15px;top:11px;font-weight:700;color:var(--accent)}
+.kq a{color:var(--g700);text-decoration:underline;text-decoration-color:var(--g300);text-underline-offset:3px}
+.kq a:hover{color:var(--accent);text-decoration-color:var(--accent)}
+.step,.section,.pi{scroll-margin-top:16px}
+
 /* ── 一覧表 ── */
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl th{background:var(--navy);color:#fff;padding:10px 14px;text-align:left;
@@ -255,6 +273,8 @@ code{overflow-wrap:anywhere}
   .chapter{max-width:none}
   .etab{min-height:44px}
   .nb{min-height:44px}
+  .ans>summary{min-height:44px}
+  .step,.section,.pi{scroll-margin-top:80px}
 }
 @media(max-width:600px){
   .chapter{padding:20px 16px 40px}
@@ -417,7 +437,7 @@ code{overflow-wrap:anywhere}
 <div class="note"><b>テストは捨てません。</b>SDD では仕様が「設計図」、テストが「検算」です。網羅的にテストを書くことは目指しませんが、要所で「仕様どおり動いているか」を自動確認する使い方を第4章以降で扱います。</div>
 </div>
 
-<div class="section">
+<div class="section" id="ch0-term">
 <div class="st">まず「ターミナル」を開けるようになる</div>
 <p class="x">このカリキュラムでは、コマンドを打つ場面が頻繁に出てきます。その入力先が <b>ターミナル</b>（黒い画面）です。教材によっては「シェル」「コンソール」「bash」とも呼ばれますが、<b>ほぼ同じものを指している</b>と考えて構いません。</p>
 <p class="x">コードブロックの右上には、そのコマンドを<b>どこで打つか</b>を必ず表示しています。3種類あります。</p>
@@ -466,6 +486,7 @@ code{overflow-wrap:anywhere}
 <tr><td>8</td><td>認可とユーザー管理</td><td>ユーザー一覧・プロフィール編集・権限管理</td></tr>
 </tbody>
 </table>
+<div class="hint"><b>練習と問いの使い方：</b>各章の「ミニ練習」には解答例が付いています。まず自分でやってみて、終わってから（または15分ほど考えても進まないときに）開いてください。章の最後の「確認の問い」に答えられなかったら、問いを押すと説明している場所に移動します。第6章からは、前に書いたものと同じ形のコードを、すぐには見せずに「自分で書いてみる」にしています。</div>
 <div class="hint"><b>デプロイについて：</b>作ったアプリをインターネットに公開する作業は、この教材では<b>任意</b>とします。初学者が序盤でインフラまで踏み込むと負荷が高すぎるためです。</div>
 </div>
 
@@ -512,7 +533,7 @@ code{overflow-wrap:anywhere}
   <div class="d">アプリを動かすのに必要なもの一式（Ruby のバージョン、データベース、各種ライブラリ）を<b>コンテナ</b>という箱にまとめる技術です。箱ごと配れば誰の PC でも全く同じ環境が再現できるため、「自分の環境では動くのに他の人の環境では動かない」というトラブルが起きません。</div>
   <span class="a">たとえるなら：どこに持っていっても同じ味を出せる「冷凍された完成品キッチン」</span>
 </div>
-<div class="pi">
+<div class="pi" id="ch1-docker">
   <div class="t">なぜ Docker を使うのか（rbenv を使わない理由）</div>
   <div class="d">Ruby を直接 PC に入れる方法（rbenv など）もありますが、① PC の環境を汚す ② メンバー間でバージョンがずれる ③ OS ごとに手順が変わる、という問題があります。Docker ならこの3つがまとめて解決します。実務でも Docker が主流です。</div>
 </div>
@@ -683,7 +704,7 @@ docker compose up                                 <span class="cm"># 起動！</
 <div class="note"><b>止め方：</b>ターミナルで <code>Ctrl + C</code>。完全に片付けたいときは <code>docker compose down</code>（データベースの中身は消えません）。</div>
 </div></div>
 
-<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="step" id="ch1-s6"><div class="snum">6</div><div class="sbody">
 <div class="stitle">最初のページ（Hello World）を作る</div>
 <div class="sd">サーバーは起動したままにして、<b>別のターミナルをもう1つ開き</b>、<code>sample_app</code> フォルダに移動してから作業します。<code>docker compose exec web</code> は「いま動いている web の箱の中でコマンドを実行する」という意味です。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate controller StaticPages home</pre></div>
@@ -699,7 +720,7 @@ docker compose up                                 <span class="cm"># 起動！</
 <div class="hint"><b>確認：</b>ブラウザを再読み込みして、書いた文字が表示されれば完了です。サーバーを再起動しなくても、保存した変更はすぐ反映されます。</div>
 </div></div>
 
-<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="step" id="ch1-s7"><div class="snum">7</div><div class="sbody">
 <div class="stitle">GitHub へ push する</div>
 <div class="sd">ここまでの成果を、ステップ1で作った保管庫に送ります。<code>rails new</code> が Git の初期化（<code>git init</code>）まで済ませてくれているので、すぐに記録を始められます。</div>
 <div class="sd">Git を初めて使う PC では、記録に残す名前とメールアドレスを最初に1回だけ設定します。</div>
@@ -762,6 +783,17 @@ git push</pre></div>
 </div>
 
 <div class="section">
+<div class="st">確認の問い</div>
+<p class="x">次の問いに、自分の言葉で答えてみましょう。答えられない問いは、押すと説明している場所に移動します。覚えておく必要はありません。読み返して答えられれば十分です。</p>
+<ul class="kq">
+<li><a href="#ch0-term" onclick="jump(0,'ch0-term');return false">「ホスト」「コンテナ内」「エディタ」の3つの表示は、それぞれどこで何をすることを表している？</a></li>
+<li><a href="#ch1-docker" onclick="jump(1,'ch1-docker');return false">自分の PC に Ruby を直接入れず、Docker を使うのはなぜ？</a></li>
+<li><a href="#ch1-s6" onclick="jump(1,'ch1-s6');return false"><code>docker compose exec web …</code> の <code>exec web</code> は何を意味している？</a></li>
+<li><a href="#ch1-s7" onclick="jump(1,'ch1-s7');return false"><code>git add</code>・<code>git commit</code>・<code>git push</code> は、それぞれ何をする？</a></li>
+</ul>
+</div>
+
+<div class="section">
 <div class="st">完了チェックリスト</div>
 <ul class="ck">
 <li>GitHub に <code>sample_app</code> リポジトリを作成し、SSH で接続できた</li>
@@ -770,7 +802,6 @@ git push</pre></div>
 <li><code>git push</code> して、GitHub 上でコードが見られる状態になった</li>
 <li><code>.github/pull_request_template.md</code> を置いて、GitHub に送った</li>
 <li>自分の PC に Ruby / rbenv を入れずにここまで来られた</li>
-<li>ホストで打つコマンドとコンテナ内で打つコマンドの違いが分かる</li>
 </ul>
 </div>
 
@@ -897,7 +928,12 @@ ls
 <span class="cm"># → Mode  LastWriteTime  Length  Name の表の形で一覧が出る</span></pre></div>
 </div>
 <div class="pr"><div class="pr-h">ミニ練習 1</div>
-<p>① <code>sample_app</code> の中で <code>cd app</code> → <code>ls</code> を実行し、<code>controllers</code> <code>models</code> <code>views</code> の3つのフォルダがあることを確かめましょう（これが MVC の3つです）。② <code>cd ..</code> で戻り、<code>pwd</code> で <code>sample_app</code> に戻れたことを確認しましょう。</p></div>
+<p>① <code>sample_app</code> の中で <code>cd app</code> → <code>ls</code> を実行し、<code>controllers</code> <code>models</code> <code>views</code> の3つのフォルダがあることを確かめましょう（これが MVC の3つです）。② <code>cd ..</code> で戻り、<code>pwd</code> で <code>sample_app</code> に戻れたことを確認しましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>cd app
+ls
+<span class="cm"># → assets  controllers  helpers  javascript  jobs  mailers  models  views</span>
+cd ..
+pwd
+<span class="cm"># → …/sample_app</span></pre></div><p><code>controllers</code>・<code>models</code>・<code>views</code> のほかにも、メール送信用（<code>mailers</code>）や裏方の処理用（<code>jobs</code>）のフォルダがあります。この教材で主に触るのは MVC の3つです。</p></div></details></div>
 </div>
 
 <div class="section">
@@ -1001,7 +1037,7 @@ git branch                   <span class="cm"># ブランチの一覧。今い�
 <div class="note"><b>サーバーの再起動は不要です。</b>コードやデータベースの変更は、ブラウザを再読み込みすれば反映されます。再起動が必要になるのは、<code>Gemfile</code> や <code>config/</code> の一部の設定を変えたときだけです。</div>
 </div></div>
 
-<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="step" id="ch2-s5"><div class="snum">5</div><div class="sbody">
 <div class="stitle">ブラウザでユーザーを操作してみる</div>
 <div class="sd"><code>http://localhost:3000/users</code> を開きます。まだ誰もいないので、見出しと「New user」というリンクだけが表示されます。次の順に操作してみましょう。</div>
 <div class="sd">
@@ -1041,10 +1077,10 @@ git branch                   <span class="cm"># ブランチの一覧。今い�
 <div class="hint"><b>主役は上の5つです。</b>データを実際に読み書きするのは index / show / create / update / destroy の5つで、CRUD の4操作（読む操作は一覧と1件の2種類）にぴったり対応します。new と edit は「入力欄を表示する」だけの補助役で、実際の保存は、フォームの送信先である create と update が行います。画面を持たない API を作る場合は、new と edit はそもそも不要になります。</div>
 <div class="note"><b>PUT について：</b><code>rails routes</code> の結果には <code>PUT /users/1</code> も出てきます。PATCH と同じく update につながる古い書き方で、今は PATCH を使うと覚えておけば十分です。</div>
 <div class="pr"><div class="pr-h">ミニ練習 2</div>
-<p>① メールアドレスを空にしてユーザーを作ってみましょう。作れてしまうはずです（ステップ8で直します）。② 一覧ページで「Show this user」にマウスを乗せ、ブラウザの左下に出るリンク先の URL を確かめましょう。③ <code>/users/1/edit</code> を開いたとき、どのファイルの HTML が表示されているかを、ツリー図から探してみましょう。</p></div>
+<p>① メールアドレスを空にしてユーザーを作ってみましょう。作れてしまうはずです（ステップ8で直します）。② 一覧ページで「Show this user」にマウスを乗せ、ブラウザの左下に出るリンク先の URL を確かめましょう。③ <code>/users/1/edit</code> を開いたとき、どのファイルの HTML が表示されているかを、ツリー図から探してみましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><p>① 「User was successfully created.」と出て、メールアドレスが空のまま保存されます。まだルールを何も書いていないからです。</p><p>② <code>http://localhost:3000/users/1</code> のような URL です（最後の数字はユーザーの番号）。</p><p>③ <code>app/views/users/edit.html.erb</code> です。ただし入力欄の部分はこのファイルには書かれておらず、<code>&lt;%= render "form", user: @user %&gt;</code> で <code>app/views/users/_form.html.erb</code> から差し込まれています。先頭が <code>_</code> のファイルは、ほかのビューに差し込む部品です（第5章で詳しく扱います）。</p></div></details></div>
 </div></div>
 
-<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="step" id="ch2-s6"><div class="snum">6</div><div class="sbody">
 <div class="stitle">裏側を追いかける：1つのリクエストの旅</div>
 <div class="sd">ブラウザで <code>/users</code> を開いてから一覧が表示されるまでに、Rails の中では次のことが順番に起きています。</div>
 <div class="flow">
@@ -1126,7 +1162,7 @@ docker compose exec web bin/rails db:migrate</pre></div>
 <div class="sd">生成されたマイグレーションを見ると、<code>user:references</code> が <code>t.references :user, null: false, foreign_key: true</code> になっています。これは「<code>user_id</code> という列を作り、空にはできず、必ず実在するユーザーの番号しか入れられない」という意味です。<code>foreign_key</code>（外部キー）は、データベース自身が「存在しないユーザーへの参照」を拒否する仕組みです。</div>
 <div class="sd"><code>http://localhost:3000/microposts/new</code> を開くと、Content（本文）と User（ユーザーの番号）の入力欄があります。User 欄にステップ5で作ったユーザーの番号（<code>1</code> など）を入れて、投稿を作ってみましょう。<code>config/routes.rb</code> には <code>resources :microposts</code> が追加されていて、URL とアクションの対応は Users とまったく同じ形です。</div>
 <div class="pr"><div class="pr-h">ミニ練習 3</div>
-<p>① User 欄に存在しない番号（<code>999</code> など）を入れて投稿してみましょう。「User must exist」と出て保存されないはずです。これは生成されたモデルの <code>belongs_to :user</code> の働きです。② 本文に140文字を超える長い文章を入れて投稿してみましょう。今はまだ保存できてしまいます。</p></div>
+<p>① User 欄に存在しない番号（<code>999</code> など）を入れて投稿してみましょう。「User must exist」と出て保存されないはずです。これは生成されたモデルの <code>belongs_to :user</code> の働きです。② 本文に140文字を超える長い文章を入れて投稿してみましょう。今はまだ保存できてしまいます。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><p>① 「1 error prohibited this micropost from being saved:」の下に「User must exist」と表示され、保存されません。</p><p>② 141文字以上でも保存されてしまいます。文字数のルールはステップ8で書きます。</p></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">8</div><div class="sbody">
@@ -1152,7 +1188,7 @@ docker compose exec web bin/rails db:migrate</pre></div>
 <div class="sdd"><b>仕様を先に書いた効果：</b>「どんなルールにするか」をコードを書く前に決めてあるので、実装は仕様を写すだけです。あとから「なぜ140文字なのか」と聞かれても、仕様ファイルを見れば答えられます。</div>
 </div></div>
 
-<div class="step"><div class="snum">9</div><div class="sbody">
+<div class="step" id="ch2-s9"><div class="snum">9</div><div class="sbody">
 <div class="stitle">ユーザーと投稿をつなぐ（関連付け）</div>
 <div class="sd">マイクロポスト側には <code>belongs_to :user</code>（1人のユーザーに属する）が自動で書かれていました。逆向き、つまり「ユーザーはたくさんの投稿を持つ」もユーザー側に書きます。まず仕様に追記します。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml（末尾に追記）</span></div><pre><span class="fn">associations:</span>
@@ -1199,7 +1235,11 @@ user.microposts                               <span class="cm"># 花子の投稿
 <div class="note"><b>email が [FILTERED] になるのはなぜ？：</b>メールアドレスのような個人情報は、うっかり画面やログに出ないよう、表示するときだけ伏せられます。データベースにはちゃんと保存されています。<code>user.email</code> と打てば中身を確認できます。</div>
 <div class="sd">コンソールで作ったデータは、ブラウザの <code>/users</code> にも出てきます。画面から入れたデータも、コンソールから入れたデータも、同じデータベースに入っているからです。終わるときは <code>exit</code> と打ちます。</div>
 <div class="pr"><div class="pr-h">ミニ練習 4</div>
-<p>① コンソールで <code>Micropost.new(content: "あ" * 141, user: User.first).valid?</code> を実行し、<code>false</code>（ルール違反）が返ることを確かめましょう。続けて <code>.errors.full_messages</code> を付けて実行すると、理由が表示されます。② <code>User.count</code> と <code>Micropost.count</code> で、それぞれ何件あるかを数えてみましょう。</p></div>
+<p>① コンソールで <code>Micropost.new(content: "あ" * 141, user: User.first).valid?</code> を実行し、<code>false</code>（ルール違反）が返ることを確かめましょう。続けて <code>.errors.full_messages</code> を付けて実行すると、理由が表示されます。② <code>User.count</code> と <code>Micropost.count</code> で、それぞれ何件あるかを数えてみましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>m = Micropost.new(content: "あ" * 141, user: User.first)
+m.valid?                 <span class="cm"># =&gt; false</span>
+m.errors.full_messages   <span class="cm"># =&gt; ["Content is too long (maximum is 140 characters)"]</span>
+User.count               <span class="cm"># =&gt; 作ったユーザーの数</span>
+Micropost.count          <span class="cm"># =&gt; 作った投稿の数</span></pre></div><p><code>Micropost.new(…).errors.full_messages</code> と1行で書くと、<code>[]</code>（空）が返ります。<code>errors</code> に理由が入るのは <code>valid?</code> を実行したあとなので、上のように変数に入れてから順に実行します。</p></div></details></div>
 </div></div>
 
 </div>
@@ -1237,7 +1277,21 @@ user.microposts                               <span class="cm"># 花子の投稿
 <div class="section">
 <div class="st">まとめの練習</div>
 <div class="pr"><div class="pr-h">ミニ練習 5（仕様 → 実装の一周）</div>
-<p>User の「名前とメールアドレスは空にできない」というルールを実装しましょう。① <code>docs/specs/user.yml</code> の <code>name</code> と <code>email</code> に <code>validations: presence: true</code> を書き足す。② <code>app/models/user.rb</code> に <code>validates :name, presence: true</code> と <code>validates :email, presence: true</code> を書く。③ ブラウザで空のままユーザーを作ろうとして、エラーが2つ表示されることを確かめる。</p></div>
+<p>User の「名前とメールアドレスは空にできない」というルールを実装しましょう。① <code>docs/specs/user.yml</code> の <code>name</code> と <code>email</code> に <code>validations: presence: true</code> を書き足す。② <code>app/models/user.rb</code> に <code>validates :name, presence: true</code> と <code>validates :email, presence: true</code> を書く。③ ブラウザで空のままユーザーを作ろうとして、エラーが2つ表示されることを確かめる。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml（attributes の部分）</span></div><pre>attributes:
+  name:
+    type: string
+    description: 表示名
+    validations:
+      presence: true      <span class="cm"># 追加：空は不可</span>
+  email:
+    type: string
+    description: メールアドレス
+    validations:
+      presence: true      <span class="cm"># 追加：空は不可</span></pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb</span></div><pre>class User &lt; ApplicationRecord
+  has_many :microposts, dependent: :destroy
+  validates :name, presence: true
+  validates :email, presence: true
+end</pre></div><p>空のまま「Create User」を押すと、「2 errors prohibited this user from being saved:」の下に「Name can't be blank」と「Email can't be blank」の2つが表示されます。</p></div></details></div>
 <div class="pr"><div class="pr-h">ミニ練習 6（ビューを書き換える）</div>
 <p>ユーザーの詳細ページに、そのユーザーの投稿一覧を表示しましょう。<code>app/views/users/show.html.erb</code> の <code>&lt;%= render @user %&gt;</code> の下に、次を書き足します。</p>
 <div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/show.html.erb</span></div><pre>&lt;h2&gt;投稿一覧&lt;/h2&gt;
@@ -1246,7 +1300,7 @@ user.microposts                               <span class="cm"># 花子の投稿
     &lt;li&gt;<span class="kw">&lt;%= micropost.content %&gt;</span>&lt;/li&gt;
   <span class="kw">&lt;% end %&gt;</span>
 &lt;/ul&gt;</pre></div>
-<p>完成イメージの画面になれば成功です。ステップ6で読んだ <code>index.html.erb</code> と同じ形（<code>each</code> で1つずつ取り出す）になっていることに注目してください。</p></div>
+<p>完成イメージの画面になれば成功です。ステップ6で読んだ <code>index.html.erb</code> と同じ形（<code>each</code> で1つずつ取り出す）になっていることに注目してください。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><p>問題文のコードがそのまま答えです。花子のように投稿のあるユーザーの詳細ページを開くと、「投稿一覧」の下に投稿の本文が並びます。投稿のないユーザーでは、見出しだけが出て一覧は空になります。</p></div></details></div>
 </div>
 
 <div class="section">
@@ -1254,7 +1308,7 @@ user.microposts                               <span class="cm"># 花子の投稿
 <p class="x">全体像を見終わったので、この章で作ったものを片付けます。順番が大事です。<b>① データベースを元に戻す → ② ブランチに記録する → ③ main に戻る → ④ ブランチを消す</b>の順に進めます。</p>
 <div class="steps">
 
-<div class="step"><div class="snum">11</div><div class="sbody">
+<div class="step" id="ch2-s11"><div class="snum">11</div><div class="sbody">
 <div class="stitle">データベースを元に戻す（ロールバック）</div>
 <div class="sd">ブランチを捨てても、<b>データベースの中身は Git の管理の外</b>にあるので元に戻りません。users と microposts の表は残ったままになります。先に、実行した2つのマイグレーションを取り消します。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails db:rollback STEP=2
@@ -1296,15 +1350,23 @@ ls app/models
 </div>
 
 <div class="section">
+<div class="st">確認の問い</div>
+<p class="x">次の問いに、自分の言葉で答えてみましょう。答えられない問いは、押すと説明している場所に移動します。覚えておく必要はありません。読み返して答えられれば十分です。</p>
+<ul class="kq">
+<li><a href="#ch2-s6" onclick="jump(2,'ch2-s6');return false"><code>/users</code> を開いたとき、ルーティング → コントローラ → モデル → ビューの順に、それぞれ何が起きている？</a></li>
+<li><a href="#ch2-s5" onclick="jump(2,'ch2-s5');return false">index・show・create・update・destroy は、それぞれどの HTTP メソッドと URL に対応している？</a></li>
+<li><a href="#ch2-s9" onclick="jump(2,'ch2-s9');return false"><code>has_many</code> と <code>belongs_to</code> は、どちらのモデルに書き、何を表している？</a></li>
+<li><a href="#ch2-s11" onclick="jump(2,'ch2-s11');return false">お試しブランチを消す<b>前に</b>、ロールバックしておく必要があるのはなぜ？</a></li>
+</ul>
+</div>
+
+<div class="section">
 <div class="st">完了チェックリスト</div>
 <ul class="ck">
 <li><code>git status</code> で main がきれいな状態なのを確かめてから、<code>try-scaffold</code> ブランチを作った</li>
 <li><code>docs/specs/user.yml</code> と <code>micropost.yml</code> を書き、そこから scaffold のコマンドを組み立てた</li>
 <li>ブラウザでユーザーと投稿の作成・表示・編集・削除ができた</li>
-<li><code>/users</code> を開いたときの処理の流れ（ルーティング → コントローラ → モデル → ビュー）を説明できる</li>
-<li>index / show / create / update / destroy と HTTP メソッドの対応を言える</li>
 <li>141文字以上の投稿がバリデーションで止められることを確認した</li>
-<li><code>has_many</code> と <code>belongs_to</code> の違いを説明できる</li>
 <li>Rails コンソールでデータを作り、<code>user.microposts</code> で取り出せた</li>
 <li><code>db:rollback STEP=2</code> でデータベースを戻し、<code>db:migrate:status</code> で2つとも down になったのを確かめた</li>
 <li>コミットしてから main に戻り、<code>git branch -D</code> でお試しブランチを消した</li>
@@ -1360,6 +1422,7 @@ ls app/models
 <p class="x">sample_app のサーバーを起動しておき、別のターミナルで Rails コンソールを開きます。この章のコードブロックは、すべてコンソールに1行ずつ打ち込んで試すものです。</p>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>docker compose up      <span class="cm"># sample_app のフォルダで（別のターミナルで起動しておく）</span></pre></div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails console</pre></div>
+<div class="hint"><b>Enter を押す前に、結果を予想する：</b>コードを打ち込んだら、Enter を押す前に「何が返ってくるか」を予想してから押しましょう。予想が当たれば理解できている証拠で、外れたところが覚えるべきところです。見てから「なるほど」と思うだけより、ずっと記憶に残ります。</div>
 <div class="sd"><code>sample-app(dev)&gt;</code> と表示されたら準備完了です。この教材では、打ち込むコードと結果を次のように書きます。<code># =&gt;</code> の後ろが、コンソールに表示される戻り値です。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre><span class="str">"hello"</span>.length     <span class="cm"># =&gt; 5</span></pre></div>
 <div class="note"><b>コンソールの小技：</b>↑キーで、前に打った行を呼び戻せます。終わるときは <code>exit</code>。入力の途中で表示がおかしくなったら（行頭が <code>*</code> や <code>"</code> になって先に進まないなど）、<code>Ctrl + C</code> でその入力を取り消せます。コンソールを閉じると、作った変数はすべて消えます。</div>
@@ -1369,7 +1432,7 @@ ls app/models
 <div class="st">実装ステップ</div>
 <div class="steps">
 
-<div class="step"><div class="snum">1</div><div class="sbody">
+<div class="step" id="ch3-s1"><div class="snum">1</div><div class="sbody">
 <div class="stitle">データの入れ物① 文字列</div>
 <div class="sd">文字列は、<code>"</code>（ダブルクォート）か <code>'</code>（シングルクォート）で囲んだ文字の並びです。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>name = <span class="str">"太郎"</span>                 <span class="cm"># =&gt; "太郎"（変数 name に入れる）</span>
@@ -1420,7 +1483,12 @@ user[<span class="str">:age</span>]       <span class="cm"># =&gt; nil（存在�
 </tbody>
 </table>
 <div class="pr"><div class="pr-h">ミニ練習 1</div>
-<p>① 自分の名前と好きな食べ物を持つハッシュ <code>me = { name: "…", food: "…" }</code> を作りましょう。② 式展開を使って <code>"私の名前は〇〇で、好きな食べ物は△△です"</code> という文字列を作りましょう（ヒント：<code>"#{me[:name]}"</code>）。③ シングルクォートで同じことをすると、どうなるか確かめましょう。</p></div>
+<p>① 自分の名前と好きな食べ物を持つハッシュ <code>me = { name: "…", food: "…" }</code> を作りましょう。② 式展開を使って <code>"私の名前は〇〇で、好きな食べ物は△△です"</code> という文字列を作りましょう（ヒント：<code>"#{me[:name]}"</code>）。③ シングルクォートで同じことをすると、どうなるかを予想してから確かめましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>me = { name: "花子", food: "カレー" }
+<span class="cm"># =&gt; {:name=&gt;"花子", :food=&gt;"カレー"}</span>
+"私の名前は#{me[:name]}で、好きな食べ物は#{me[:food]}です"
+<span class="cm"># =&gt; "私の名前は花子で、好きな食べ物はカレーです"</span>
+'私の名前は#{me[:name]}で、好きな食べ物は#{me[:food]}です'
+<span class="cm"># =&gt; "私の名前は\#{me[:name]}で、好きな食べ物は\#{me[:food]}です"</span></pre></div><p>③ シングルクォートでは式展開されず、<code>#{me[:name]}</code> という文字がそのまま残ります（表示の <code>\#</code> は「ただの # という文字」という意味です）。</p></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">4</div><div class="sbody">
@@ -1437,10 +1505,20 @@ user[<span class="str">:age</span>]       <span class="cm"># =&gt; nil（存在�
 <span class="nm">3</span>.times { puts <span class="str">"Rails!"</span> }        <span class="cm"># 3回繰り返す</span></pre></div>
 <div class="sd"><b>これまでの章では：</b>第2章のビュー <code>index.html.erb</code> の <code>&lt;% @users.each do |user| %&gt;</code> 〜 <code>&lt;% end %&gt;</code> がまさにこれです。ユーザー1人ごとに、間に挟まれた HTML が繰り返し作られていました。</div>
 <div class="pr"><div class="pr-h">ミニ練習 2</div>
-<p>① <code>[1, 2, 3, 4, 5].each</code> を使って、それぞれの数を2乗して表示しましょう（ヒント：<code>n * n</code>）。② 同じことを <code>map</code> で行い、2乗した数の配列 <code>[1, 4, 9, 16, 25]</code> を作りましょう。</p></div>
+<p>① <code>[1, 2, 3, 4, 5].each</code> を使って、それぞれの数を2乗して表示しましょう（ヒント：<code>n * n</code>）。② 同じことを <code>map</code> で行い、2乗した数の配列 <code>[1, 4, 9, 16, 25]</code> を作りましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>[1, 2, 3, 4, 5].each do |n|
+  puts n * n
+end
+<span class="cm"># 1</span>
+<span class="cm"># 4</span>
+<span class="cm"># 9</span>
+<span class="cm"># 16</span>
+<span class="cm"># 25</span>
+<span class="cm"># =&gt; [1, 2, 3, 4, 5]</span>
+
+[1, 2, 3, 4, 5].map { |n| n * n }   <span class="cm"># =&gt; [1, 4, 9, 16, 25]</span></pre></div><p><code>each</code> の戻り値は元の配列 <code>[1, 2, 3, 4, 5]</code> のままです。<code>map</code> はブロックの結果を集めた新しい配列を返します。</p></div></details></div>
 </div></div>
 
-<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="step" id="ch3-s5"><div class="snum">5</div><div class="sbody">
 <div class="stitle">条件分岐と nil：「偽」は2つだけ</div>
 <div class="sd">「もし〇〇なら」という処理は <code>if</code> で書きます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>score = <span class="nm">75</span>
@@ -1467,7 +1545,7 @@ nickname.length     <span class="cm"># NoMethodError: undefined method `length' 
 <div class="sd">この <code>undefined method `〇〇' for nil</code> は、Rails 開発で最もよく出会うエラーです。「nil に対して 〇〇 を呼んだ」という意味なので、<b>その手前の変数に、思っていた値が入っていない</b>と考えて原因を探します（たとえば、存在しないユーザーを探した結果が nil だった、など）。</div>
 </div></div>
 
-<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="step" id="ch3-s6"><div class="snum">6</div><div class="sbody">
 <div class="stitle">クラスと継承（この章の山場）</div>
 <div class="sd"><b>クラス</b>は、オブジェクトの設計図です。「どんなデータを持ち、どんなメソッドを使えるか」を書いておくと、その設計図から同じ形のオブジェクトをいくつでも作れます。設計図から作られた1つ1つのオブジェクトを<b>インスタンス</b>といいます。</div>
 <div class="sd">コンソールで、あいさつをするクラスを作ってみます。複数行にわたるので、1行ずつ Enter を押しながら打ち込んでください（<code>end</code> を打つまで続きの入力を待ってくれます）。</div>
@@ -1524,10 +1602,27 @@ taro.hello                  <span class="cm"># =&gt; "こんにちは、太郎�
 <span class="cl">ApplicationController</span>.superclass    <span class="cm"># =&gt; ActionController::Base</span></pre></div>
 <div class="sd">第1章で作った <code>home</code> アクションは、<code>app/controllers/static_pages_controller.rb</code> の中で <code>def home</code> と <code>end</code> だけの空っぽでした。それでもページが表示できたのは、「アクションが終わったら同じ名前のビューを表示する」という機能を <code>ActionController::Base</code> から受け継いでいるからです。</div>
 <div class="pr"><div class="pr-h">ミニ練習 3</div>
-<p>① <code>"hello".class</code> と <code>"hello".class.superclass</code> を実行し、文字列がどのクラスのインスタンスか調べましょう。② Greeter に、<code>"さようなら、〇〇さん"</code> を返す <code>bye</code> メソッドを追加したクラスを作り直し、<code>LoudGreeter.new("花子").bye</code> が使えることを確かめましょう（LoudGreeter には何も書き足さないこと）。</p></div>
+<p>① <code>"hello".class</code> と <code>"hello".class.superclass</code> を実行し、文字列がどのクラスのインスタンスか調べましょう。② Greeter に、<code>"さようなら、〇〇さん"</code> を返す <code>bye</code> メソッドを追加したクラスを作り直し、<code>LoudGreeter.new("花子").bye</code> が使えることを確かめましょう（LoudGreeter には何も書き足さないこと）。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>"hello".class              <span class="cm"># =&gt; String</span>
+"hello".class.superclass   <span class="cm"># =&gt; Object</span>
+
+class Greeter
+  def initialize(name)
+    @name = name
+  end
+
+  def hello
+    "こんにちは、#{@name}さん"
+  end
+
+  def bye
+    "さようなら、#{@name}さん"
+  end
+end
+
+LoudGreeter.new("花子").bye   <span class="cm"># =&gt; "さようなら、花子さん"</span></pre></div><p>LoudGreeter には何も書き足していないのに <code>bye</code> が使えるのは、親の Greeter から受け継いでいるからです。コンソールを閉じてしまった場合は、ステップ6の LoudGreeter も打ち直してください。</p></div></details></div>
 </div></div>
 
-<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="step" id="ch3-s7"><div class="snum">7</div><div class="sbody">
 <div class="stitle">Rails でよく見る書き方を読めるようにする</div>
 <div class="sd"><b>① カッコの省略：</b>Ruby では、メソッドを呼ぶときの <code>( )</code> や、最後の引数のハッシュの <code>{ }</code> を省略できます。Rails のコードはこの省略を多用するので、見た目が「設定ファイル」のようになります。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ（読み解きの例）</span></div><pre><span class="cm"># いつもの書き方</span>
@@ -1574,23 +1669,51 @@ nickname ||= <span class="str">"別の名前"</span>    <span class="cm"># =&gt;
 <div class="section">
 <div class="st">まとめの練習</div>
 <div class="pr"><div class="pr-h">ミニ練習 4（回文判定）</div>
-<p>前から読んでも後ろから読んでも同じ文字列を回文といいます（例：<code>"racecar"</code>、<code>"しんぶんし"</code>）。① 文字列 <code>s</code> が回文かどうかを <code>s == s.reverse</code> で調べられることを確かめましょう。② 引数の文字列が回文なら <code>"回文です"</code>、違えば <code>"回文ではありません"</code> を返すメソッド <code>palindrome_check(s)</code> をコンソールで定義し、いくつかの言葉で試しましょう。</p></div>
+<p>前から読んでも後ろから読んでも同じ文字列を回文といいます（例：<code>"racecar"</code>、<code>"しんぶんし"</code>）。① 文字列 <code>s</code> が回文かどうかを <code>s == s.reverse</code> で調べられることを確かめましょう。② 引数の文字列が回文なら <code>"回文です"</code>、違えば <code>"回文ではありません"</code> を返すメソッド <code>palindrome_check(s)</code> をコンソールで定義し、いくつかの言葉で試しましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>s = "racecar"
+s == s.reverse              <span class="cm"># =&gt; true</span>
+"rails" == "rails".reverse  <span class="cm"># =&gt; false</span>
+
+def palindrome_check(s)
+  if s == s.reverse
+    "回文です"
+  else
+    "回文ではありません"
+  end
+end
+
+palindrome_check("しんぶんし")   <span class="cm"># =&gt; "回文です"</span>
+palindrome_check("racecar")     <span class="cm"># =&gt; "回文です"</span>
+palindrome_check("rails")       <span class="cm"># =&gt; "回文ではありません"</span></pre></div></div></details></div>
 <div class="pr"><div class="pr-h">ミニ練習 5（ハッシュの配列）</div>
-<p><code>users = [{ name: "太郎", age: 20 }, { name: "花子", age: 22 }]</code> を作り、<code>each</code> を使って <code>"太郎さんは20歳"</code> のように1人ずつ表示しましょう。これは、第2章のビューでユーザー一覧を表示したのとほぼ同じ形です。</p></div>
+<p><code>users = [{ name: "太郎", age: 20 }, { name: "花子", age: 22 }]</code> を作り、<code>each</code> を使って <code>"太郎さんは20歳"</code> のように1人ずつ表示しましょう。これは、第2章のビューでユーザー一覧を表示したのとほぼ同じ形です。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console）</span></div><pre>users = [{ name: "太郎", age: 20 }, { name: "花子", age: 22 }]
+users.each do |user|
+  puts "#{user[:name]}さんは#{user[:age]}歳"
+end
+<span class="cm"># 太郎さんは20歳</span>
+<span class="cm"># 花子さんは22歳</span></pre></div><p>配列から1人分ずつ取り出し（<code>each</code>）、ハッシュからキーで値を取り出す（<code>user[:name]</code>）、という2段階になっています。</p></div></details></div>
+</div>
+
+<div class="section">
+<div class="st">確認の問い</div>
+<p class="x">次の問いに、自分の言葉で答えてみましょう。答えられない問いは、押すと説明している場所に移動します。覚えておく必要はありません。読み返して答えられれば十分です。</p>
+<ul class="kq">
+<li><a href="#ch3-s1" onclick="jump(3,'ch3-s1');return false">式展開（<code>#{ }</code>）が効くのは、ダブルクォートとシングルクォートのどちら？</a></li>
+<li><a href="#ch3-s5" onclick="jump(3,'ch3-s5');return false">Ruby で「偽」として扱われる値は何と何？ <code>0</code> や <code>""</code> はどちら？</a></li>
+<li><a href="#ch3-s6" onclick="jump(3,'ch3-s6');return false">中身が空の <code>user.rb</code> なのに <code>User.all</code> が使えるのはなぜ？</a></li>
+<li><a href="#ch3-s7" onclick="jump(3,'ch3-s7');return false"><code>validates :content, presence: true</code> は、どのメソッドに何を渡している？</a></li>
+<li><a href="#ch3-s7" onclick="jump(3,'ch3-s7');return false">メソッド名の最後の <code>?</code> と <code>!</code>、それに <code>||=</code> と <code>&amp;.</code> は、それぞれ何を表す？</a></li>
+</ul>
 </div>
 
 <div class="section">
 <div class="st">完了チェックリスト</div>
 <ul class="ck">
 <li>Rails コンソールを開いて、1行ずつ Ruby を試せる</li>
-<li>文字列・配列・ハッシュ・シンボルを見分けられる</li>
 <li>式展開がシングルクォートでは効かないことを確かめた</li>
 <li><code>each</code> とブロックで配列の中身を1つずつ処理できる</li>
-<li><code>0</code> や <code>""</code> が真になることを確かめ、偽は <code>false</code> と <code>nil</code> だけだと説明できる</li>
+<li><code>0</code> や <code>""</code> が真になることを確かめた</li>
 <li>クラスを定義し、継承したクラスで親のメソッドを使えた</li>
-<li><code>User &lt; ApplicationRecord &lt; ActiveRecord::Base</code> の継承で、空の user.rb が動く理由を説明できる</li>
-<li><code>validates :content, presence: true</code> を「メソッドにシンボルとハッシュを渡している」と読める</li>
-<li><code>?</code>・<code>!</code>・<code>||=</code>・<code>&amp;.</code> の意味が分かる</li>
+<li><code>ApplicationRecord.superclass</code> で、User の先祖が <code>ActiveRecord::Base</code> だと確かめた</li>
 </ul>
 </div>
 
@@ -1682,7 +1805,7 @@ Finished in 0.25 seconds (files took 1.22 seconds to load)
 <div class="mock-cap">▲ テストの実行結果。「0 failures」（失敗0件）が目標</div>
 </div>
 
-<div class="section">
+<div class="section" id="ch4-html">
 <div class="st">準備：HTML の最低限のタグ</div>
 <p class="x">この章からは、ビューを自分で書きます。ビューの中身はほとんどが HTML なので、先によく使うタグを見ておきます。全部を覚える必要はありません。この表を手元に置き、出てきたときに見返せば十分です。</p>
 <div class="sd">この教材で使うタグは、ほぼ次の表に収まります。</div>
@@ -1702,7 +1825,7 @@ Finished in 0.25 seconds (files took 1.22 seconds to load)
 <div class="sd"><code>href="/about"</code> や <code>class="box"</code> のように、タグの中に書く追加情報を<b>属性</b>といいます。</div>
 <div class="sd">第2章の scaffold が作ったビューを思い出してみましょう。<code>&lt;h1&gt;Users&lt;/h1&gt;</code> や <code>&lt;p&gt;</code> は HTML で、<code>&lt;% @users.each do |user| %&gt;</code> の部分だけが Ruby でした。この章で書く About ページも、同じように「HTML ＋ 少しの Ruby」でできています。</div>
 <div class="pr"><div class="pr-h">ミニ練習 0</div>
-<p>ブラウザで <code>http://localhost:3000</code> を開き、右クリック →「ページのソースを表示」を選びましょう。第1章で書いた <code>&lt;h1&gt;Sample App&lt;/h1&gt;</code> と <code>&lt;p&gt;</code> が、<code>&lt;html&gt;</code> や <code>&lt;head&gt;</code> に囲まれて届いているはずです。この外側の部分を誰が書いているのかは、ステップ4で分かります。</p></div>
+<p>ブラウザで <code>http://localhost:3000</code> を開き、右クリック →「ページのソースを表示」を選びましょう。第1章で書いた <code>&lt;h1&gt;Sample App&lt;/h1&gt;</code> と <code>&lt;p&gt;</code> が、<code>&lt;html&gt;</code> や <code>&lt;head&gt;</code> に囲まれて届いているはずです。この外側の部分を誰が書いているのかは、ステップ4で分かります。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><p>ソースの <code>&lt;body&gt;</code> の中に、第1章で書いた <code>&lt;h1&gt;Sample App&lt;/h1&gt;</code> と <code>&lt;p&gt;…&lt;/p&gt;</code> があれば成功です。その外側の <code>&lt;html&gt;</code> や <code>&lt;head&gt;</code> は、<code>app/views/layouts/application.html.erb</code>（レイアウト）が書いています（ステップ4）。</p></div></details></div>
 </div>
 
 <div class="section">
@@ -1739,7 +1862,7 @@ git branch                   <span class="cm"># ブランチの一覧。今い�
 <div class="sd"><code>-</code>（ハイフン）で始まる行は「リストの1項目」という意味です。ページが3つ並んでいます。この仕様が、このあと書くコードとテストの両方の「正解」になります。</div>
 </div></div>
 
-<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="step" id="ch4-s3"><div class="snum">3</div><div class="sbody">
 <div class="stitle">About ページを手で作る（エラーを道しるべにする）</div>
 <div class="sd">まだ何も書いていない状態で、ブラウザで <code>http://localhost:3000/about</code> を開いてみてください。赤いエラー画面が出ます。<b>エラー画面は「次に何をすればいいか」を教えてくれる案内板</b>です。読みながら1つずつ解決していきます。</div>
 
@@ -1776,10 +1899,25 @@ git branch                   <span class="cm"># ブランチの一覧。今い�
   <div class="fnode v">ビュー<br><span>static_pages/about.html.erb</span></div>
 </div>
 <div class="pr"><div class="pr-h">ミニ練習 1</div>
-<p>同じ手順で Help ページを作りましょう。仕様（<code>pages.yml</code>）では path が <code>/help</code> です。ルート・アクション・ビューの3つを書き、<code>http://localhost:3000/help</code> で「Help」の見出しが出れば成功です。途中でエラー画面が出たら、どの段階のエラーかを読み取ってから次を書いてください。</p></div>
+<p>同じ手順で Help ページを作りましょう。仕様（<code>pages.yml</code>）では path が <code>/help</code> です。ルート・アクション・ビューの3つを書き、<code>http://localhost:3000/help</code> で「Help」の見出しが出れば成功です。途中でエラー画面が出たら、どの段階のエラーかを読み取ってから次を書いてください。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/routes.rb</span></div><pre>Rails.application.routes.draw do
+  root "static_pages#home"
+  get "/about", to: "static_pages#about"
+  get "/help", to: "static_pages#help"     <span class="cm"># 追加</span>
+  <span class="cm"># （自動生成された他の行はそのまま残す）</span>
+end</pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/static_pages_controller.rb</span></div><pre>class StaticPagesController &lt; ApplicationController
+  def home
+  end
+
+  def about
+  end
+
+  def help   <span class="cm"># 追加</span>
+  end
+end</pre></div><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/help.html.erb</span></div><pre>&lt;h1&gt;Help&lt;/h1&gt;
+&lt;p&gt;困ったときは、付録A「困ったときは」を見てください。&lt;/p&gt;</pre></div><p>1つずつ書いた場合、エラーは About と同じ順に Routing Error → Unknown action → テンプレートがない、と変わります。本文の文章は自由です。</p></div></details></div>
 </div></div>
 
-<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="step" id="ch4-s4"><div class="snum">4</div><div class="sbody">
 <div class="stitle">ページごとにタイトルを付ける</div>
 <div class="sd">ブラウザのタブを見ると、どのページも同じ「Sample App」になっています。仕様では「About | Sample App」のように、ページ名を先頭に付けることになっています。</div>
 <div class="sd">まず、全ページ共通の外枠である<b>レイアウト</b>ファイルを開きます。<code>&lt;title&gt;&lt;%= content_for(:title) || "Sample App" %&gt;&lt;/title&gt;</code> という行があるので、これを下のように書き換えます。</div>
@@ -1881,10 +2019,16 @@ Finished in 0.12 seconds (files took 0.85 seconds to load)
 <span class="str">2 examples, 0 failures</span></pre></div>
 <div class="sd"><code>2 examples, 0 failures</code> は「確かめたこと2件、失敗0件」という意味です。結果は緑色で表示されます。テストの世界では、成功を<b>緑（グリーン）</b>、失敗を<b>赤（レッド）</b>と呼びます。</div>
 <div class="pr"><div class="pr-h">ミニ練習 2</div>
-<p>Help ページのテストを、About と同じ形で <code>describe "Help ページ"</code> として書き足しましょう。実行して <code>3 examples, 0 failures</code> になれば成功です。</p></div>
+<p>Help ページのテストを、About と同じ形で <code>describe "Help ページ"</code> として書き足しましょう。実行して <code>3 examples, 0 failures</code> になれば成功です。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/static_pages_spec.rb（About のテストの下に追加）</span></div><pre>  describe "Help ページ" do
+    it "表示でき、タイトルが正しい" do
+      get "/help"
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("&lt;title&gt;Help | Sample App&lt;/title&gt;")
+    end
+  end</pre></div><p><code>describe "About ページ" do … end</code> の下、ファイルの最後の <code>end</code> の手前に書きます。</p></div></details></div>
 </div></div>
 
-<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="step" id="ch4-s7"><div class="snum">7</div><div class="sbody">
 <div class="stitle">わざと壊して、赤を見る</div>
 <div class="sd">テストが本当に役に立つのは、<b>何かが壊れたとき</b>です。わざと壊して、テストが気づいてくれるか試します。<code>about.html.erb</code> のタイトルを、うっかり小文字にしてしまったことにします。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "about" %&gt;</span>   <span class="cm">&lt;%# わざと間違える：About → about %&gt;</span></pre></div>
@@ -1911,7 +2055,14 @@ Finished in 0.12 seconds (files took 0.85 seconds to load)
 <div class="sd">タイトルを <code>"About"</code> に戻して、もう一度実行してください。<code>0 failures</code> に戻れば OK です。</div>
 <div class="sdd"><b>SDD におけるテストの位置づけ：</b>本カリキュラムでは、仕様（<code>pages.yml</code>）が<b>設計図</b>、テストが<b>検算</b>です。設計図どおりに作れているかを、テストが何度でも自動で確かめてくれます。今回のように誰かがうっかりタイトルを変えても、テストを実行すれば仕様からずれたことにすぐ気づけます。テストは全部を網羅しなくて構いません。「ここが壊れたら困る」という要所を押さえることを優先します。</div>
 <div class="pr"><div class="pr-h">ミニ練習 3</div>
-<p><code>config/routes.rb</code> の <code>get "/about", …</code> の行の先頭に <code>#</code> を付けて無効にし、テストを実行してみましょう。今度はどんなメッセージで失敗するでしょうか（ヒント：<code>404</code> は「ページが見つからない」という意味のステータスコードです）。確かめたら <code>#</code> を外して元に戻します。</p></div>
+<p><code>config/routes.rb</code> の <code>get "/about", …</code> の行の先頭に <code>#</code> を付けて無効にします。<b>テストを実行する前に</b>、3つのテストのうちどれが、どんなメッセージで失敗するかを予想して書き出しましょう（ヒント：404 は「ページが見つからない」という意味のステータスコードです）。書き出したら実行して、予想と見比べます。確かめたら <code>#</code> を外して元に戻します。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>Failures:
+
+  1) 静的ページ About ページ 表示でき、タイトルが正しい
+     Failure/Error: expect(response).to have_http_status(:ok)
+       expected the response to have status code :ok (200) but it was :not_found (404)
+     # ./spec/requests/static_pages_spec.rb:15
+
+3 examples, 1 failure</pre></div><p>About のテストだけが、<b>1つ目の <code>expect</code>（ステータスの確認）</b>で失敗します。ルートがないので、Rails は「ページが見つからない」（404）を返しました。1つ目で止まるので、タイトルの確認までは進みません。</p></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">8</div><div class="sbody">
@@ -1994,7 +2145,7 @@ git push -u origin static-pages    <span class="cm"># static-pages ブランチ�
 <div class="note"><b>直したいところが見つかったら：</b>手元で直して <code>git add .</code> → <code>git commit</code> → <code>git push</code> すると、同じ Pull Request に変更が追加されます。Pull Request を作り直す必要はありません。</div>
 </div></div>
 
-<div class="step"><div class="snum">10</div><div class="sbody">
+<div class="step" id="ch4-s10"><div class="snum">10</div><div class="sbody">
 <div class="stitle">マージして、手元の main を最新にする</div>
 <div class="sd">Pull Request の画面の <b>Conversation</b> タブに戻り、下のほうの <b>Merge pull request</b> → <b>Confirm merge</b> の順に押します。表示が紫色の「Merged」に変われば、GitHub 上の main に static-pages の変更が入りました。続けて出る <b>Delete branch</b> ボタンを押すと、GitHub 側の static-pages ブランチが消えます（取り込み済みなので消して構いません）。</div>
 <div class="warn"><b>Merge pull request の横の ▼ は触らずにそのまま押します。</b>▼ からは「Squash and merge」などの別の取り込み方も選べますが、この教材では最初に選ばれている「Create a merge commit」を使います。別の方法を選ぶと、下の <code>git branch -d</code> で消せなくなることがあります。</div>
@@ -2026,7 +2177,30 @@ git branch -d static-pages         <span class="cm"># 取り込み済みの作�
 <div class="section">
 <div class="st">まとめの練習</div>
 <div class="pr"><div class="pr-h">ミニ練習 4（仕様 → 実装 → 検算の一周）</div>
-<p>Contact（お問い合わせ）ページを追加しましょう。① <code>pages.yml</code> に path <code>/contact</code>、title <code>Contact | Sample App</code> の項目を足す。② 先にテストを書き足して実行し、赤（失敗）になることを確かめる。③ ルート・アクション・ビューを書き、テストが緑になるまで進める。④ ブラウザでも表示とタブのタイトルを確かめる。</p></div>
+<p>Contact（お問い合わせ）ページを追加しましょう。① <code>pages.yml</code> に path <code>/contact</code>、title <code>Contact | Sample App</code> の項目を足す。② 先にテストを書き足して実行し、赤（失敗）になることを確かめる。③ ルート・アクション・ビューを書き、テストが緑になるまで進める。④ ブラウザでも表示とタブのタイトルを確かめる。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/pages.yml（末尾に追加）</span></div><pre>  - name: Contact
+    path: /contact
+    title: Contact | Sample App</pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/static_pages_spec.rb（追加）</span></div><pre>  describe "Contact ページ" do
+    it "表示でき、タイトルが正しい" do
+      get "/contact"
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("&lt;title&gt;Contact | Sample App&lt;/title&gt;")
+    end
+  end</pre></div><p>② この時点で実行すると、Contact のテストが <code>expected the response to have status code :ok (200) but it was :not_found (404)</code> で失敗します（赤）。</p><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">config/routes.rb（追加）</span></div><pre>  get "/contact", to: "static_pages#contact"</pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/static_pages_controller.rb（追加）</span></div><pre>  def contact
+  end</pre></div><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/contact.html.erb</span></div><pre>&lt;% content_for :title, "Contact" %&gt;
+&lt;h1&gt;Contact&lt;/h1&gt;
+&lt;p&gt;お問い合わせは、Slack の質問チャンネルまでどうぞ。&lt;/p&gt;</pre></div><p>③ もう一度実行して <code>4 examples, 0 failures</code> になれば緑です。</p><p><b>この先の章のテストの件数</b>（「13 examples」など）は、Contact を入れずに数えています。Contact を残した場合は、件数が1つずつ多くなります。</p></div></details></div>
+</div>
+
+<div class="section">
+<div class="st">確認の問い</div>
+<p class="x">次の問いに、自分の言葉で答えてみましょう。答えられない問いは、押すと説明している場所に移動します。覚えておく必要はありません。読み返して答えられれば十分です。</p>
+<ul class="kq">
+<li><a href="#ch4-html" onclick="jump(4,'ch4-html');return false"><code>h1</code>・<code>p</code>・<code>a</code>・<code>ul</code> と <code>li</code>・<code>div</code> は、それぞれ何を表すタグ？</a></li>
+<li><a href="#ch4-s3" onclick="jump(4,'ch4-s3');return false">Routing Error・Unknown action・テンプレートがない、の3つは、それぞれ何が足りないことを表している？</a></li>
+<li><a href="#ch4-s4" onclick="jump(4,'ch4-s4');return false">レイアウトの <code>&lt;%= yield %&gt;</code> は何をしている？ ビューに <code>&lt;html&gt;</code> を書かなくてよいのはなぜ？</a></li>
+<li><a href="#ch4-s7" onclick="jump(4,'ch4-s7');return false">テストが赤になったとき、失敗の表示のどこを見れば原因の場所が分かる？</a></li>
+<li><a href="#ch4-s10" onclick="jump(4,'ch4-s10');return false">GitHub でマージしたあと、手元で <code>git pull</code> が必要なのはなぜ？</a></li>
+</ul>
 </div>
 
 <div class="section">
@@ -2034,9 +2208,8 @@ git branch -d static-pages         <span class="cm"># 取り込み済みの作�
 <ul class="ck">
 <li>ページのソースを表示して、ビューに書いた HTML がブラウザに届いているのを確かめた</li>
 <li>ルート・アクション・ビューを自分で書いて、About と Help のページを作った</li>
-<li>Routing Error → Unknown action → テンプレートがない、の3つのエラーの意味が分かる</li>
+<li>Routing Error → Unknown action → テンプレートがない、の3つのエラーを順に解決した</li>
 <li>各ページのブラウザのタブに、仕様どおりのタイトルが出る</li>
-<li>レイアウトの <code>yield</code> にビューの中身が差し込まれる仕組みを説明できる</li>
 <li><code>docker compose exec web bundle exec rspec</code> でテストを実行し、0 failures になった</li>
 <li>わざと壊してテストが赤になることを確かめ、失敗の表示から原因の場所を探せた</li>
 <li><code>full_title</code> ヘルパーで、Home のタブは「Sample App」、ほかのページは「ページ名 | Sample App」になった</li>
@@ -2138,7 +2311,7 @@ git branch -d static-pages         <span class="cm"># 取り込み済みの作�
 <div class="sd">この中で使うタグは、第4章の「準備：HTML の最低限のタグ」の表のとおりです。この章では、<code>&lt;header&gt;</code> <code>&lt;nav&gt;</code> <code>&lt;footer&gt;</code> を使ってページの外枠を作ります。</div>
 </div></div>
 
-<div class="step"><div class="snum">3</div><div class="sbody">
+<div class="step" id="ch5-s3"><div class="snum">3</div><div class="sbody">
 <div class="stitle">CSS を1つだけ書いてみる</div>
 <div class="sd">Tailwind を入れる前に、普通の CSS で見た目を変える体験をしておきます。About ページの見出しに <code>class</code> 属性を付けます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "About" %&gt;</span>
@@ -2208,7 +2381,7 @@ docker compose run --rm web bin/rails tailwindcss:install</pre></div>
 <div class="warn"><b>見出しが普通の文字の大きさになった？：</b>Tailwind を入れると、ブラウザが最初から付けている見た目（見出しを大きく太くする、箇条書きに点を付ける、など）がいったんすべて取り消されます。どのブラウザでも同じ見た目から始めるための仕組みです。見出しの大きさは、次のステップのようにクラスで指定します。</div>
 </div></div>
 
-<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="step" id="ch5-s5"><div class="snum">5</div><div class="sbody">
 <div class="stitle">Tailwind のクラス名を読む</div>
 <div class="sd">ステップ3で CSS ファイルに書いた見た目を、Tailwind のクラスで書き直します。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "About" %&gt;</span>
@@ -2233,7 +2406,7 @@ docker compose run --rm web bin/rails tailwindcss:install</pre></div>
 <div class="note"><b>全部覚えなくて大丈夫：</b>Tailwind のクラスは数千あります。使いたい見た目があれば、公式サイト（tailwindcss.com）の検索窓に「margin」「color」などと入れれば見つかります。このカリキュラムでは、上の表に出てくる程度のクラスしか使いません。</div>
 </div></div>
 
-<div class="step"><div class="snum">6</div><div class="sbody">
+<div class="step" id="ch5-s6"><div class="snum">6</div><div class="sbody">
 <div class="stitle">名前付きルートを確かめる</div>
 <div class="sd">ヘッダーにリンクを並べる前に、リンク先の書き方を知っておきます。<code>config/routes.rb</code> に書いたルートには、自動で<b>名前</b>が付いています。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails routes -c static_pages</pre></div>
@@ -2257,7 +2430,7 @@ docker compose run --rm web bin/rails tailwindcss:install</pre></div>
 <div class="sdd"><b>なぜ URL を直接書かないのか：</b><code>"/about"</code> と直接書いても動きます。しかし、あとで URL を <code>/about-us</code> に変えたくなったとき、直接書いていると全ページのリンクを探して直すことになります。名前付きルートなら <code>routes.rb</code> の1行を変えるだけで、全リンクが追従します。「URL はルートで1か所だけ決める」というルールです。</div>
 </div></div>
 
-<div class="step"><div class="snum">7</div><div class="sbody">
+<div class="step" id="ch5-s7"><div class="snum">7</div><div class="sbody">
 <div class="stitle">ヘッダーとフッターをパーシャルで作る</div>
 <div class="sd"><code>app/views/layouts/</code> フォルダに、<code>_header.html.erb</code> を新規作成します（先頭の <code>_</code> を忘れずに）。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_header.html.erb</span></div><pre>&lt;header class=<span class="str">"bg-slate-800 text-white"</span>&gt;
@@ -2308,7 +2481,11 @@ docker compose run --rm web bin/rails tailwindcss:install</pre></div>
 &lt;/div&gt;</pre></div>
 <div class="note"><b>Home のタイトルについて：</b>第4章で <code>full_title</code> を作ったので、Home には <code>content_for :title</code> を書きません。タブにはサイト名だけの「Sample App」が出ます。</div>
 <div class="pr"><div class="pr-h">ミニ練習 1</div>
-<p>Help ページと About ページの見出し・本文にも、Tailwind のクラスで見た目を付けましょう。About と同じ <code>mb-4 text-3xl font-bold</code> を見出しに付けると、ページ間で見た目がそろいます。本文の <code>&lt;p&gt;</code> には <code>leading-relaxed</code>（行間を広げる）を付けると読みやすくなります。</p></div>
+<p>Help ページと About ページの見出し・本文にも、Tailwind のクラスで見た目を付けましょう。About と同じ <code>mb-4 text-3xl font-bold</code> を見出しに付けると、ページ間で見た目がそろいます。本文の <code>&lt;p&gt;</code> には <code>leading-relaxed</code>（行間を広げる）を付けると読みやすくなります。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/help.html.erb</span></div><pre>&lt;% content_for :title, "Help" %&gt;
+&lt;h1 class="mb-4 text-3xl font-bold"&gt;Help&lt;/h1&gt;
+&lt;p class="leading-relaxed"&gt;困ったときは、付録A「困ったときは」を見てください。&lt;/p&gt;</pre></div><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/static_pages/about.html.erb</span></div><pre>&lt;% content_for :title, "About" %&gt;
+&lt;h1 class="mb-4 text-3xl font-bold text-sky-700"&gt;About&lt;/h1&gt;
+&lt;p class="leading-relaxed"&gt;Sample App は、Ruby on Rails の学習用に作っているアプリです。&lt;/p&gt;</pre></div><p>Help の見出しにも <code>text-sky-700</code> を付ければ、色までそろいます。保存すると css の箱が CSS を作り直すので、ブラウザを再読み込みすれば反映されます。</p></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">9</div><div class="sbody">
@@ -2329,7 +2506,13 @@ docker compose run --rm web bin/rails tailwindcss:install</pre></div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec
 <span class="cm"># → 4 examples, 0 failures</span></pre></div>
 <div class="pr"><div class="pr-h">ミニ練習 2（テストが見張っていることを確かめる）</div>
-<p><code>_header.html.erb</code> の Help のリンク先を、うっかり <code>root_path</code> にしてしまったことにしてテストを実行しましょう。「Expected exactly 2 elements matching "a[href=\"/\"]", found 3.」（トップへのリンクが2つのはずが3つある）と失敗するはずです。確かめたら <code>help_path</code> に戻します。</p></div>
+<p><code>_header.html.erb</code> の Help のリンク先を、うっかり <code>root_path</code> にしてしまったことにします。<b>テストを実行する前に</b>、テストのどの行で、どんなメッセージで失敗するかを予想して書き出しましょう（ヒント：トップへのリンクはいくつになる？）。書き出したら実行して、予想と見比べます。確かめたら <code>help_path</code> に戻します。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>  1) レイアウトのリンク ヘッダーに各ページへのリンクがある
+     Failure/Error: assert_select "a[href=?]", root_path, count: 2
+
+     Minitest::Assertion:
+       Expected exactly 2 elements matching "a[href=\"/\"]", found 3.
+
+4 examples, 1 failure</pre></div><p>トップ（<code>/</code>）へのリンクが「Sample App」「Home」に Help の分が加わって3つになり、<code>count: 2</code> の行で失敗します。その次の <code>help_path</code> の行まで進まずに止まります。</p></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">10</div><div class="sbody">
@@ -2370,16 +2553,31 @@ git branch -d layout</pre></div>
 <div class="section">
 <div class="st">まとめの練習</div>
 <div class="pr"><div class="pr-h">ミニ練習 3</div>
-<p>フッターに About と Help へのリンクを追加しましょう。① <code>_footer.html.erb</code> に <code>link_to</code> で2つのリンクを足す（名前付きルートを使うこと）。② テストに「フッターのリンクも含めて、<code>about_path</code> へのリンクは2つある」ことを確かめる <code>count: 2</code> を足す。③ テストが緑になることを確かめる。</p></div>
+<p>フッターに About と Help へのリンクを追加しましょう。① <code>_footer.html.erb</code> に <code>link_to</code> で2つのリンクを足す（名前付きルートを使うこと）。② テストに「フッターのリンクも含めて、<code>about_path</code> へのリンクは2つある」ことを確かめる <code>count: 2</code> を足す。③ テストが緑になることを確かめる。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_footer.html.erb</span></div><pre>&lt;footer class="mx-auto mt-16 max-w-4xl border-t border-slate-200 px-4 py-6 text-sm text-slate-500"&gt;
+  &lt;p&gt;Sample App — NUTMEG バックエンドカリキュラム&lt;/p&gt;
+  &lt;ul class="mt-2 flex gap-4"&gt;
+    &lt;li&gt;&lt;%= link_to "About", about_path, class: "hover:underline" %&gt;&lt;/li&gt;
+    &lt;li&gt;&lt;%= link_to "Help", help_path, class: "hover:underline" %&gt;&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/footer&gt;</pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/layout_links_spec.rb（about_path の行を書き換える）</span></div><pre>    assert_select "a[href=?]", about_path, count: 2   <span class="cm"># ヘッダーとフッターの2つ</span></pre></div><p>実行して <code>4 examples, 0 failures</code> になれば成功です。Help へのリンクも2つになったので、<code>help_path</code> の行に <code>count: 2</code> を付けておくとより確実です。</p></div></details></div>
+</div>
+
+<div class="section">
+<div class="st">確認の問い</div>
+<p class="x">次の問いに、自分の言葉で答えてみましょう。答えられない問いは、押すと説明している場所に移動します。覚えておく必要はありません。読み返して答えられれば十分です。</p>
+<ul class="kq">
+<li><a href="#ch5-s3" onclick="jump(5,'ch5-s3');return false"><code>.page-title { color: #0369a1; }</code> の、どこがセレクタ・プロパティ・値？</a></li>
+<li><a href="#ch5-s5" onclick="jump(5,'ch5-s5');return false"><code>px-4</code>・<code>text-sky-700</code>・<code>bg-slate-800</code> は、それぞれどんな見た目になる？</a></li>
+<li><a href="#ch5-s6" onclick="jump(5,'ch5-s6');return false"><code>link_to "About", about_path</code> は、どんな HTML になる？ URL を直接書かずに <code>about_path</code> を使うと何がうれしい？</a></li>
+<li><a href="#ch5-s7" onclick="jump(5,'ch5-s7');return false">ヘッダーとフッターをパーシャルにすると、何がうれしい？</a></li>
+</ul>
 </div>
 
 <div class="section">
 <div class="st">完了チェックリスト</div>
 <ul class="ck">
-<li>h1・p・a・ul/li・div のタグの役割が分かる</li>
-<li>CSS の「セレクタ・プロパティ・値」の組み合わせを読める</li>
+<li>CSS を1つ書いて、About の見出しの色を変えた</li>
 <li>Tailwind を入れ、ウォッチャー（css の箱）が動いている</li>
-<li><code>px-4</code> <code>text-sky-700</code> <code>bg-slate-800</code> などのクラス名から見た目を想像できる</li>
 <li>ヘッダーとフッターをパーシャルにして、全ページに表示した</li>
 <li><code>link_to</code> と <code>about_path</code> などの名前付きルートでリンクを書いた</li>
 <li>リンクのテストを書き、わざと壊すと失敗することを確かめた</li>
@@ -2479,6 +2677,7 @@ git branch -d layout</pre></div>
 
 <div class="section">
 <div class="st">実装ステップ</div>
+<div class="hint"><b>この章から：</b>前の章で書いたものと同じ形のコードは、すぐには見せずに「自分で書いてみる」にしています。書けなくても大丈夫です。少し考えて、手が止まったら「答えを見る」を開いてください。考えてから答えを見るだけでも、最初から答えを写すより身につきます。</div>
 <div class="steps">
 
 <div class="step"><div class="snum">1</div><div class="sbody">
@@ -2558,10 +2757,13 @@ git branch -d layout</pre></div>
 <span class="kw">end</span></pre></div>
 <div class="warn"><b>実行した後で指示書を直したくなったら：</b>実行済みのマイグレーションを書き換えても、データベースは変わりません。<code>bin/rails db:rollback</code>（直前の1つを取り消す）を実行してから書き換え、もう一度 <code>db:migrate</code> します。ただし、これが使えるのは自分の PC の中だけです。GitHub に push してチームの誰かが実行した後は、取り消さずに「変更用の新しいマイグレーション」を作るのが決まりです。</div>
 <div class="pr"><div class="pr-h">ミニ練習 1</div>
-<p><code>docker compose exec web bin/rails db:rollback</code> を実行し、<code>db/schema.rb</code> から users の表が消えることを確かめましょう。確かめたら <code>db:migrate</code> で元に戻します。</p></div>
+<p><code>docker compose exec web bin/rails db:rollback</code> を実行し、<code>db/schema.rb</code> から users の表が消えることを確かめましょう。確かめたら <code>db:migrate</code> で元に戻します。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ（読むだけ）</span><span class="cfile">db/schema.rb（ロールバックしたあと）</span></div><pre>ActiveRecord::Schema[8.1].define(version: 0) do
+  <span class="cm"># These are extensions that must be enabled in order to support this database</span>
+  enable_extension "pg_catalog.plpgsql"
+end</pre></div><p><code>create_table "users"</code> の部分が消え、<code>version</code> が 0（指示書を1つも実行していない状態）に戻ります。<code>db:migrate</code> を実行すると、users の表が元どおりに戻ります。</p></div></details></div>
 </div></div>
 
-<div class="step"><div class="snum">4</div><div class="sbody">
+<div class="step" id="ch6-s4"><div class="snum">4</div><div class="sbody">
 <div class="stitle">コンソールでユーザーを操作する（CRUD）</div>
 <div class="sd">モデルにまだルールを書いていない状態で、Active Record の基本操作を試します。<code>--sandbox</code> を付けて起動すると、コンソールを閉じるときに変更がすべて取り消されるので、安心して試せます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails console --sandbox
@@ -2601,7 +2803,7 @@ exit                            <span class="cm"># 閉じると、ここまで�
 <div class="note"><b>今のままだと何でも保存できてしまう：</b>試しに <code>User.create(name: "", email: "abc")</code> を実行すると、名前が空でも、おかしなメールアドレスでも保存できます。これを防ぐのが次のステップのバリデーションです。</div>
 </div></div>
 
-<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="step" id="ch6-s5"><div class="snum">5</div><div class="sbody">
 <div class="stitle">バリデーション①：必須と長さ</div>
 <div class="sd">仕様の <code>presence</code> と <code>length</code> をモデルに書きます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb</span></div><pre><span class="kw">class</span> <span class="cl">User</span> &lt; <span class="cl">ApplicationRecord</span>
@@ -2669,7 +2871,7 @@ dup.save                    <span class="cm"># =&gt; false</span>
 dup.errors.full_messages    <span class="cm"># =&gt; ["Email has already been taken"]（もう使われている）</span></pre></div>
 </div></div>
 
-<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="step" id="ch6-s8"><div class="snum">8</div><div class="sbody">
 <div class="stitle">なぜデータベースにも制約をかけるのか</div>
 <div class="sd">モデルのバリデーションだけでも、重複は防げているように見えます。それでもステップ3でデータベースにも制約をかけたのは、<b>バリデーションをすり抜ける場面がある</b>からです。</div>
 <div class="sd"><b>場面1：同時に2つの登録が来たとき。</b>太郎が「登録」ボタンを素早く2回押したとします。</div>
@@ -2703,7 +2905,7 @@ dup.errors.full_messages    <span class="cm"># =&gt; ["Email has already been ta
 <div class="sdd"><b>二重の制約は仕様に書いておく：</b>どの列にどちらの制約をかけるかは、仕様 YAML の <code>null</code>・<code>unique</code> と <code>validations</code> に分けて書きました。仕様を見れば「マイグレーションに書くこと」と「モデルに書くこと」がすぐに分かります。</div>
 </div></div>
 
-<div class="step"><div class="snum">9</div><div class="sbody">
+<div class="step" id="ch6-s9"><div class="snum">9</div><div class="sbody">
 <div class="stitle">FactoryBot で型を作り、テストを書く</div>
 <div class="sd">コンソールで確かめたことを、テストとして残します。まず、FactoryBot の型（テスト用ユーザーの標準形）を書き換えます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/factories/users.rb</span></div><pre><span class="cl">FactoryBot</span>.define <span class="kw">do</span>
@@ -2740,13 +2942,7 @@ dup.errors.full_messages    <span class="cm"># =&gt; ["Email has already been ta
   <span class="kw">end</span>
 
   describe <span class="str">"email"</span> <span class="kw">do</span>
-    it <span class="str">"空だと無効"</span> <span class="kw">do</span>
-      expect(build(<span class="str">:user</span>, email: <span class="str">""</span>)).not_to be_valid
-    <span class="kw">end</span>
-
-    it <span class="str">"256文字以上だと無効"</span> <span class="kw">do</span>
-      expect(build(<span class="str">:user</span>, email: <span class="str">"a"</span> * <span class="nm">244</span> + <span class="str">"@example.com"</span>)).not_to be_valid
-    <span class="kw">end</span>
+    <span class="cm"># ← ここに「空だと無効」と「256文字以上だと無効」の2つを書く（下の「自分で書いてみる」）</span>
 
     it <span class="str">"正しい形式なら有効"</span> <span class="kw">do</span>
       <span class="cm"># %w[ ] は、スペース区切りで文字列の配列を作る書き方</span>
@@ -2772,24 +2968,35 @@ dup.errors.full_messages    <span class="cm"># =&gt; ["Email has already been ta
     <span class="kw">end</span>
   <span class="kw">end</span>
 <span class="kw">end</span></pre></div>
+<div class="pr"><div class="pr-h">自分で書いてみる</div><p>email の「空だと無効」と「256文字以上だと無効」のテストを、すぐ上にある name の2つのテストと同じ形で書きましょう。256文字のメールアドレスは、メールアドレスの形を保つために <code>"a" * 244 + "@example.com"</code>（244文字 ＋ 12文字）と書いて作ります。</p><details class="ans"><summary>答えを見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/models/user_spec.rb（describe "email" の先頭）</span></div><pre>    it "空だと無効" do
+      expect(build(:user, email: "")).not_to be_valid
+    end
+
+    it "256文字以上だと無効" do
+      expect(build(:user, email: "a" * 244 + "@example.com")).not_to be_valid
+    end</pre></div></div></details></div>
 <div class="sd"><code>each</code> の中の <code>to be_valid, "…"</code> の後ろの文字列は、失敗したときに表示するメッセージです。いくつも試すテストでは、どのアドレスで失敗したのかが分かるようにしておくと便利です。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec
 <span class="cm"># → 13 examples, 0 failures（User の9件 ＋ これまでのページのテスト）</span></pre></div>
 <div class="note"><b>テスト用のデータベースについて：</b>テストは開発用とは別の <code>sample_app_test</code> というデータベースで動きます（第1章の <code>db:create</code> で作られたものです）。テストを実行するたびに中身は片付けられるので、開発用のデータとは混ざりません。</div>
 <div class="pr"><div class="pr-h">ミニ練習 2（ルールを外すとテストが気づく）</div>
-<p><code>user.rb</code> の <code>before_save</code> の行の先頭に <code>#</code> を付けて無効にし、テストを実行しましょう。「小文字にそろえて保存される」が失敗するはずです。同じように <code>uniqueness: { case_sensitive: false }</code> を <code>uniqueness: true</code> に変えると、どのテストが失敗するか予想してから実行してみましょう。確かめたら元に戻します。</p></div>
+<p>① <code>user.rb</code> の <code>before_save</code> の行の先頭に <code>#</code> を付けて無効にします。<b>テストを実行する前に</b>、9件の User のテストのうち、どれが失敗するかを予想して書き出してから実行しましょう。② 元に戻し、今度は <code>uniqueness: { case_sensitive: false }</code> を <code>uniqueness: true</code> に変えます。これも、どのテストが失敗するかを予想してから実行します。確かめたら元に戻します。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><p>① 失敗するのは「小文字にそろえて保存される」の1つだけです。</p><div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>  1) User email 小文字にそろえて保存される
+     Failure/Error: expect(user.reload.email).to eq "taro@example.com"
+
+       expected: "taro@example.com"
+            got: "Taro@Example.COM"</pre></div><p>② 失敗するのは「大文字小文字を区別せず、重複していると無効」の1つです。<code>uniqueness: true</code> は大文字と小文字を区別するので、<code>TARO@example.com</code> を <code>taro@example.com</code> とは別物とみなし、有効にしてしまいます。<code>before_save</code> は生きているので、「小文字にそろえて保存される」は通ります。</p><div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>  1) User email 大文字小文字を区別せず、重複していると無効
+     Failure/Error: expect(build(:user, email: "TARO@example.com")).not_to be_valid
+       expected #&lt;User id: nil, name: "太郎", email: [FILTERED], …&gt; not to be valid</pre></div></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">10</div><div class="sbody">
 <div class="stitle">Pull Request を出して取り込む</div>
-<div class="sd">第4章のステップ9・10と同じ流れです。まず、ブランチを GitHub に送ります。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+<div class="sd">第4章のステップ9・10と同じ流れです。今回は、使うコマンドを自分で思い出して進めましょう。ブランチ名は <code>modeling-users</code>、コミットのメッセージは「User モデルを追加」です。</div>
+<div class="pr"><div class="pr-h">自分で書いてみる</div><p>① 変更を記録して、ブランチを GitHub に送る　② GitHub で Pull Request を出し、テンプレートを埋めてマージする　③ 手元の main を最新にして、作業ブランチを消す。①と③で打つコマンドを書き出してから、答えと見比べましょう。</p><details class="ans"><summary>答えを見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
 git commit -m <span class="str">"User モデルを追加"</span>
-git push -u origin modeling-users</pre></div>
-<div class="sd">GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。最後に手元の main を最新にします。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
+git push -u origin modeling-users</pre></div><p>② GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。</p><div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
 git pull
-git branch -d modeling-users</pre></div>
+git branch -d modeling-users</pre></div></div></details></div>
 </div></div>
 
 </div>
@@ -2808,9 +3015,44 @@ git branch -d modeling-users</pre></div>
 <div class="section">
 <div class="st">まとめの練習</div>
 <div class="pr"><div class="pr-h">ミニ練習 3</div>
-<p>コンソール（sandbox）で、① 名前が51文字のユーザーを <code>User.new</code> で作って <code>valid?</code> と <code>errors.full_messages</code> を確かめる。② <code>User.create</code> でユーザーを作り、<code>find_by(email: …)</code> で探し出す。③ そのユーザーの <code>created_at</code> と <code>updated_at</code> を表示し、<code>update(name: "新しい名前")</code> のあとで <code>updated_at</code> だけが変わることを確かめましょう。</p></div>
+<p>コンソール（sandbox）で、① 名前が51文字のユーザーを <code>User.new</code> で作って <code>valid?</code> と <code>errors.full_messages</code> を確かめる。② <code>User.create</code> でユーザーを作り、<code>find_by(email: …)</code> で探し出す。③ そのユーザーの <code>created_at</code> と <code>updated_at</code> を表示し、<code>update(name: "新しい名前")</code> のあとで <code>updated_at</code> だけが変わることを確かめましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-cont">コンテナ内（rails console --sandbox）</span></div><pre>user = User.new(name: "a" * 51, email: "long@example.com")
+user.valid?                  <span class="cm"># =&gt; false</span>
+user.errors.full_messages    <span class="cm"># =&gt; ["Name is too long (maximum is 50 characters)"]</span>
+
+User.create(name: "次郎", email: "jiro@example.com")
+jiro = User.find_by(email: "jiro@example.com")
+jiro.created_at              <span class="cm"># =&gt; 作った時刻</span>
+jiro.updated_at              <span class="cm"># =&gt; 作った時刻（作った直後は同じ）</span>
+
+jiro.update(name: "新しい名前")
+jiro.created_at              <span class="cm"># =&gt; 変わらない</span>
+jiro.updated_at              <span class="cm"># =&gt; 今の時刻に変わる</span></pre></div><p><code>created_at</code> は作った時刻、<code>updated_at</code> は最後に書き換えた時刻です。sandbox なので、<code>exit</code> するとここで作ったユーザーは消えます。</p></div></details></div>
 <div class="pr"><div class="pr-h">ミニ練習 4（仕様の追加）</div>
-<p>「名前は前後の空白を取り除いてから保存する」というルールを仕様に足し、実装しましょう。ヒント：<code>before_save</code> の中で <code>self.name = name.strip</code> と書けます。テストも1つ追加して、<code>"  太郎  "</code> が <code>"太郎"</code> として保存されることを確かめてください。</p></div>
+<p>「名前は前後の空白を取り除いてから保存する」というルールを仕様に足し、実装しましょう。ヒント：<code>before_save</code> の中で <code>self.name = name.strip</code> と書けます。テストも1つ追加して、<code>"  太郎  "</code> が <code>"太郎"</code> として保存されることを確かめてください。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user.yml（name の部分）</span></div><pre>  name:
+    type: string
+    description: 表示名
+    null: false
+    validations:
+      presence: true
+      length:
+        maximum: 50
+    before_save: 前後の空白を取り除いてから保存する   <span class="cm"># 追加</span></pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/models/user.rb（before_save の行の下に追加）</span></div><pre>  before_save { self.email = email.downcase }
+  <span class="cm"># 保存する前に、名前の前後の空白を取り除く</span>
+  before_save { self.name = name.strip }</pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/models/user_spec.rb（describe "name" の中に追加）</span></div><pre>    it "前後の空白を取り除いて保存される" do
+      user = create(:user, name: "  太郎  ")
+      expect(user.reload.name).to eq "太郎"
+    end</pre></div><p>実行して <code>14 examples, 0 failures</code> になれば成功です。</p><p><b>第7章で <code>user.rb</code> を書き換えるとき</b>は、<code>before_save { self.name = name.strip }</code> の行を残してください。消すとこのテストが失敗します。また、この先の章のテストの件数は、このテストを入れずに数えています。</p></div></details></div>
+</div>
+
+<div class="section">
+<div class="st">確認の問い</div>
+<p class="x">次の問いに、自分の言葉で答えてみましょう。答えられない問いは、押すと説明している場所に移動します。覚えておく必要はありません。読み返して答えられれば十分です。</p>
+<ul class="kq">
+<li><a href="#ch6-s4" onclick="jump(6,'ch6-s4');return false"><code>rails console --sandbox</code> で開くと、普通のコンソールと何が違う？</a></li>
+<li><a href="#ch6-s5" onclick="jump(6,'ch6-s5');return false"><code>valid?</code> と <code>errors.full_messages</code> は、それぞれ何を返す？</a></li>
+<li><a href="#ch6-s8" onclick="jump(6,'ch6-s8');return false">モデルにバリデーションがあるのに、データベースにも制約をかけるのはなぜ？</a></li>
+<li><a href="#ch6-s9" onclick="jump(6,'ch6-s9');return false"><code>build(:user)</code> と <code>create(:user)</code> は何が違う？</a></li>
+</ul>
 </div>
 
 <div class="section">
@@ -2821,7 +3063,7 @@ git branch -d modeling-users</pre></div>
 <li>コンソールで <code>new</code> / <code>save</code> / <code>create</code> / <code>find</code> / <code>find_by</code> / <code>update</code> / <code>destroy</code> を試した</li>
 <li><code>valid?</code> と <code>errors.full_messages</code> でルール違反の理由を確かめられる</li>
 <li>存在性・長さ・形式・一意性のバリデーションを書いた</li>
-<li>バリデーションとデータベースの制約を二重にかける理由を説明できる</li>
+<li><code>save(validate: false)</code> でも、データベースの制約が空や重複を止めることを確かめた</li>
 <li>FactoryBot の型を使ってモデルのテストを書き、すべて通った</li>
 </ul>
 </div>
@@ -2856,7 +3098,7 @@ git branch -d modeling-users</pre></div>
   <div class="t">認証とは</div>
   <div class="d">「<b>あなたは誰か</b>」を確かめることです。ログイン画面でメールアドレスとパスワードを入れるのは、「私は太郎です」と名乗り、パスワードでそれを証明する行為です。似た言葉の「認可（あなたは何をしてよいか）」は第8章で扱います。</div>
 </div>
-<div class="pi">
+<div class="pi" id="ch7-session">
   <div class="t">セッションとは</div>
   <div class="d">Web の通信（HTTP）は、1回ごとに話が途切れる仕組みです。サーバーは、さっきログインした人と、今リクエストを送ってきた人が同じかどうかを、そのままでは覚えていられません。そこで、ログインに成功したら「この番号の人は太郎」という記録をサーバー側に作り、番号をブラウザに渡します。この「一時的なやりとりの記録」がセッションです。</div>
   <span class="a">たとえるなら：クロークの番号札。コートを預けると番号札をもらえる。次に窓口へ行くときは、札を見せれば「さっきの人だ」と分かってもらえる</span>
@@ -2971,7 +3213,7 @@ git branch -d modeling-users</pre></div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch -c authentication</pre></div>
 </div></div>
 
-<div class="step"><div class="snum">2</div><div class="sbody">
+<div class="step" id="ch7-s2"><div class="snum">2</div><div class="sbody">
 <div class="stitle">Devise を入れる前に：パスワードはどう保存すべきか</div>
 <div class="sd">パスワードをそのまま（<b>平文</b>で）データベースに保存すると、何が困るでしょうか。</div>
 <div class="err"><b>平文で保存した場合に起きること</b><br>データベースの中身が漏れた瞬間に、全員のパスワードがそのまま読まれます。多くの人は同じパスワードを他のサイトでも使い回しているので、被害はこのアプリだけで済みません。また、データベースを見られる開発者や管理者も、全員のパスワードを知ることができてしまいます。</div>
@@ -3141,7 +3383,7 @@ taro.valid_password?(<span class="str">"wrong"</span>)      <span class="cm"># =
 <div class="sd"><code>http://localhost:3000/users/sign_up</code> を開くと、英語の簡素な登録画面が出ます。この時点で登録もできますが、名前を入れる欄がないので、登録しようとすると「Name can't be blank」で止まります。次のステップで直します。</div>
 </div></div>
 
-<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="step" id="ch7-s8"><div class="snum">8</div><div class="sbody">
 <div class="stitle">登録画面に名前の欄を足す（Strong Parameters）</div>
 <div class="sd">Devise の画面は gem の中にあるので、そのままでは書き換えられません。自分のアプリにコピーしてから編集します。今回は新規登録（registrations）とログイン（sessions）の画面だけをコピーします。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bin/rails generate devise:views -v registrations sessions</pre></div>
@@ -3205,7 +3447,7 @@ taro.valid_password?(<span class="str">"wrong"</span>)      <span class="cm"># =
 </table>
 <div class="hint"><b>確認：</b>名前・メールアドレス・パスワードを入れて登録すると、トップページに移動します。コンソールで <code>User.last.name</code> を確かめると、入れた名前が保存されています。</div>
 <div class="sd">ログイン画面（<code>app/views/devise/sessions/new.html.erb</code>）も同じ要領で、ラベルを「メールアドレス」「パスワード」、ボタンを「ログイン」にし、チェックボックスのラベルを「ログインしたままにする」にしておきましょう（このあとのテストで、これらの文字を使います）。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/devise/sessions/new.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "ログイン" %&gt;</span>
+<div class="pr"><div class="pr-h">自分で書いてみる</div><p>上の新規登録の画面から、名前の欄と確認用パスワードの欄を除き、「ログインしたままにする」のチェックボックスを足した形です。チェックボックスは <code>f.check_box :remember_me</code> と <code>f.label :remember_me, "ログインしたままにする"</code> で作れます。送信先は <code>session_path(resource_name)</code> です。生成されたファイルを見ながら書いてから、答えと見比べましょう。</p><details class="ans"><summary>答えを見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/devise/sessions/new.html.erb</span></div><pre><span class="kw">&lt;% content_for :title, "ログイン" %&gt;</span>
 &lt;h1 class=<span class="str">"mb-6 text-2xl font-bold"</span>&gt;ログイン&lt;/h1&gt;
 
 <span class="kw">&lt;%= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| %&gt;</span>
@@ -3227,7 +3469,7 @@ taro.valid_password?(<span class="str">"wrong"</span>)      <span class="cm"># =
   <span class="kw">&lt;%= f.submit "ログイン", class: "rounded bg-sky-600 px-5 py-2 text-white hover:bg-sky-500" %&gt;</span>
 <span class="kw">&lt;% end %&gt;</span>
 
-&lt;div class=<span class="str">"mt-6 text-sm"</span>&gt;<span class="kw">&lt;%= render "devise/shared/links" %&gt;</span>&lt;/div&gt;</pre></div>
+&lt;div class=<span class="str">"mt-6 text-sm"</span>&gt;<span class="kw">&lt;%= render "devise/shared/links" %&gt;</span>&lt;/div&gt;</pre></div></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">9</div><div class="sbody">
@@ -3327,10 +3569,10 @@ taro.valid_password?(<span class="str">"wrong"</span>)      <span class="cm"># =
 <div class="sd">ログアウトすると、Devise は <code>remember_user_token</code> も消し、データベース側の記録（<code>remember_created_at</code>）も消します。チェックを入れずにログインした場合は、この札自体が作られません。</div>
 <div class="note"><b>保持する期間を変えるには：</b><code>config/initializers/devise.rb</code> の <code>config.remember_for</code> で変えられます（標準は2週間）。</div>
 <div class="pr"><div class="pr-h">ミニ練習 1</div>
-<p>① チェックを<b>入れずに</b>ログインし、Cookie の一覧に <code>remember_user_token</code> がないことを確かめましょう。② チェックを入れてログインし直し、<code>remember_user_token</code> が現れることを確かめましょう。③ ログアウトして、<code>remember_user_token</code> が消えることを確かめましょう。</p></div>
+<p>① チェックを<b>入れずに</b>ログインし、Cookie の一覧に <code>remember_user_token</code> がないことを確かめましょう。② チェックを入れてログインし直し、<code>remember_user_token</code> が現れることを確かめましょう。③ ログアウトして、<code>remember_user_token</code> が消えることを確かめましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><p>Cookie の一覧は、開発者ツールの「Application」タブ（Safari は「ストレージ」）→ Cookies → <code>http://localhost:3000</code> で見られます。</p><p>① <code>_sample_app_session</code> はありますが、<code>remember_user_token</code> はありません。② チェックを入れてログインすると、<code>remember_user_token</code> が増えます。③ ログアウトすると <code>remember_user_token</code> が消えます。Devise が「有効期限切れ」の Cookie を送って、ブラウザに消させています。</p></div></details></div>
 </div></div>
 
-<div class="step"><div class="snum">13</div><div class="sbody">
+<div class="step" id="ch7-s13"><div class="snum">13</div><div class="sbody">
 <div class="stitle">セクション：セッション固定化攻撃</div>
 <div class="sd"><b>セッション固定化攻撃</b>は、<b>攻撃者が用意した番号札（セッション ID）を、被害者にそのまま使わせて成りすます</b>攻撃です。</div>
 <div class="flow">
@@ -3457,19 +3699,23 @@ docker compose up</pre></div>
 <span class="cm"># → 18 examples, 0 failures</span></pre></div>
 <div class="sd"><code>fill_in</code> や <code>click_button</code> には、画面に表示されている文字（ラベルやボタンの文字）を使います。<b>人が画面を見て操作するのと同じ手がかりで操作する</b>ので、テストを読めば利用者の操作手順がそのまま分かります。</div>
 <div class="pr"><div class="pr-h">ミニ練習 2（テストが見張っていることを確かめる）</div>
-<p><code>application_controller.rb</code> の <code>devise_parameter_sanitizer.permit(…)</code> の行の先頭に <code>#</code> を付けて、テストを実行しましょう。「新規登録すると、ログインした状態になる」が失敗するはずです。失敗の表示から「Name can't be blank」が出ていることを読み取ったら、元に戻します。</p></div>
+<p><code>application_controller.rb</code> の <code>devise_parameter_sanitizer.permit(…)</code> の行の先頭に <code>#</code> を付けます。<b>テストを実行する前に</b>、どのテストが、どんなメッセージで失敗するかを予想して書き出しましょう。実行したら、次にブラウザで名前を入れて新規登録してみて、画面に出る表示とも見比べます。確かめたら元に戻します。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>  1) ユーザー登録とログイン 新規登録すると、ログインした状態になる
+     Failure/Error:
+       expect {
+         click_button "登録する"
+       }.to change(User, :count).by(1)
+
+       expected `User.count` to have changed by 1, but was changed by 0</pre></div><p>失敗するのは「新規登録すると、ログインした状態になる」の1つです。テストの表示から分かるのは「ユーザーが増えなかった」ことまでで、<b>なぜ</b>増えなかったのかは書かれていません。</p><p>ブラウザで名前を入れて登録すると、名前を入れたのに「Name can't be blank」と表示されます。サーバーのターミナル（<code>docker compose up</code> の画面）には <code>Unpermitted parameter: :name.</code> と出ています。Strong Parameters の名簿に name がないので、送った名前が捨てられたのが原因です。このように、テストで「おかしい」と気づき、ブラウザやログで「なぜか」を調べる、という順で原因を探します。</p></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">15</div><div class="sbody">
 <div class="stitle">Pull Request を出して取り込む</div>
-<div class="sd">第4章のステップ9・10と同じ流れです。まず、ブランチを GitHub に送ります。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+<div class="sd">第4章のステップ9・10と同じ流れです。今回は、使うコマンドを自分で思い出して進めましょう。ブランチ名は <code>authentication</code>、コミットのメッセージは「Devise で新規登録・ログイン・ログアウトを追加」です。</div>
+<div class="pr"><div class="pr-h">自分で書いてみる</div><p>① 変更を記録して、ブランチを GitHub に送る　② GitHub で Pull Request を出し、テンプレートを埋めてマージする　③ 手元の main を最新にして、作業ブランチを消す。①と③で打つコマンドを書き出してから、答えと見比べましょう。</p><details class="ans"><summary>答えを見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
 git commit -m <span class="str">"Devise で新規登録・ログイン・ログアウトを追加"</span>
-git push -u origin authentication</pre></div>
-<div class="sd">GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。最後に手元の main を最新にします。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
+git push -u origin authentication</pre></div><p>② GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。</p><div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
 git pull
-git branch -d authentication</pre></div>
+git branch -d authentication</pre></div></div></details></div>
 </div></div>
 
 </div>
@@ -3493,16 +3739,39 @@ git branch -d authentication</pre></div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/application_controller.rb（private の下に追加）</span></div><pre>  <span class="kw">def</span> <span class="fn">after_sign_in_path_for</span>(resource)
     user_path(resource)   <span class="cm"># ログインした本人のマイページへ</span>
   <span class="kw">end</span></pre></div>
-<p>追加したら、ステップ14の「ログインとログアウトができる」のテストに <code>expect(page).to have_current_path user_path(user)</code> を足して、テストでも確かめましょう。</p></div>
+<p>追加したら、ステップ14の「ログインとログアウトができる」のテストに <code>expect(page).to have_current_path user_path(user)</code> を足して、テストでも確かめましょう。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/application_controller.rb（private 以下）</span></div><pre>  private
+
+  def configure_permitted_parameters
+    devise_parameter_sanitizer.permit(:sign_up, keys: [ :name ])
+  end
+
+  def after_sign_in_path_for(resource)
+    user_path(resource)   <span class="cm"># ログインした本人のマイページへ</span>
+  end
+end</pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/system/authentication_spec.rb（「ログインとログアウトができる」の中）</span></div><pre>    expect(page).to have_content "Signed in successfully."
+    expect(page).to have_current_path user_path(user)   <span class="cm"># 追加：マイページに移動したはず</span>
+    expect(page).to have_link "マイページ", href: user_path(user)</pre></div><p>実行して <code>18 examples, 0 failures</code> になれば成功です。</p><p><b>第8章で <code>application_controller.rb</code> を書き換えるとき</b>は、このメソッドを <code>private</code> の下に残してください。消すと、ここで足したテストが失敗します。</p></div></details></div>
 <div class="pr"><div class="pr-h">ミニ練習 4</div>
-<p>マイページに「登録日：2026年12月10日」のように登録した日を表示しましょう。<code>@user.created_at</code> に日時が入っています。<code>@user.created_at.strftime("%Y年%m月%d日")</code> と書くと、この形の文字列になります。</p></div>
+<p>マイページに「登録日：2026年12月10日」のように登録した日を表示しましょう。<code>@user.created_at</code> に日時が入っています。<code>@user.created_at.strftime("%Y年%m月%d日")</code> と書くと、この形の文字列になります。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/show.html.erb</span></div><pre>&lt;% content_for :title, @user.name %&gt;
+&lt;h1 class="mb-4 text-2xl font-bold"&gt;&lt;%= @user.name %&gt;&lt;/h1&gt;
+&lt;p class="text-slate-600"&gt;&lt;%= @user.email %&gt;&lt;/p&gt;
+&lt;p class="mt-2 text-sm text-slate-500"&gt;登録日：&lt;%= @user.created_at.strftime("%Y年%m月%d日") %&gt;&lt;/p&gt;</pre></div><p><code>strftime</code> の <code>%Y</code> は西暦、<code>%m</code> は月、<code>%d</code> は日に置き換わります。第8章でこのファイルを書き換えるときも、この行を残せば表示が続きます。</p></div></details></div>
+</div>
+
+<div class="section">
+<div class="st">確認の問い</div>
+<p class="x">次の問いに、自分の言葉で答えてみましょう。答えられない問いは、押すと説明している場所に移動します。覚えておく必要はありません。読み返して答えられれば十分です。</p>
+<ul class="kq">
+<li><a href="#ch7-s2" onclick="jump(7,'ch7-s2');return false">パスワードをそのまま保存してはいけないのはなぜ？ ソルトと bcrypt は何をしている？</a></li>
+<li><a href="#ch7-session" onclick="jump(7,'ch7-session');return false">ログインした状態は、セッションと Cookie でどうやって保たれている？</a></li>
+<li><a href="#ch7-s8" onclick="jump(7,'ch7-s8');return false">Strong Parameters の名簿に <code>:name</code> を足さないと、何が起きる？</a></li>
+<li><a href="#ch7-s13" onclick="jump(7,'ch7-s13');return false">ログインした瞬間にセッション ID が変わるのは、どんな攻撃を防ぐため？</a></li>
+</ul>
 </div>
 
 <div class="section">
 <div class="st">完了チェックリスト</div>
 <ul class="ck">
-<li>パスワードを平文で保存してはいけない理由と、ソルト・bcrypt の役割を説明できる</li>
-<li>セッションと Cookie でログイン状態が保たれる仕組みを、クロークの番号札のたとえで説明できる</li>
 <li>Devise のマイグレーションから email の2行を消して、既存の users テーブルに後付けできた</li>
 <li>email のルールを Devise に任せたあとも、第6章のテストがすべて通った</li>
 <li>コンソールで <code>encrypted_password</code> を確かめ、同じパスワードでも値が違うことを見た</li>
@@ -3539,7 +3808,7 @@ git branch -d authentication</pre></div>
   </ul>
 </div>
 
-<div class="section">
+<div class="section" id="ch8-authz">
 <div class="st">最初に：認証と認可はまったく別のもの</div>
 <p class="x">この章で一番大事なことです。似た言葉ですが、確かめていることが違います。</p>
 <table class="tbl">
@@ -3794,7 +4063,7 @@ docker compose up</pre></div>
 <div class="hint"><b>確認：</b>user1@example.com でログインし、ヘッダーの「ユーザー一覧」から51人が並ぶこと、自分のマイページから名前を編集できることを確かめましょう。</div>
 </div></div>
 
-<div class="step"><div class="snum">5</div><div class="sbody">
+<div class="step" id="ch8-s5"><div class="snum">5</div><div class="sbody">
 <div class="stitle">Turbo の 422 問題を体験する</div>
 <div class="sd">編集画面で名前を空にして「更新する」を押すと、「Name can't be blank」のエラーが表示されます。これは、コントローラの <code>render :edit, status: :unprocessable_content</code> の <b><code>status:</code> の部分</b>のおかげです。わざと外して、何が起きるか見てみましょう。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/controllers/users_controller.rb（実験。あとで戻す）</span></div><pre>    <span class="kw">else</span>
@@ -3833,7 +4102,7 @@ docker compose up</pre></div>
 <div class="err"><b>これが認可のない状態です。</b>ログイン（認証）はしているので Devise は通してしまいます。「この人にこの操作をさせてよいか」を判断する仕組みが、まだどこにもないからです。</div>
 </div></div>
 
-<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="step" id="ch8-s8"><div class="snum">8</div><div class="sbody">
 <div class="stitle">admin を Strong Parameters に入れてはいけない理由</div>
 <div class="sd">ステップ4で、<code>user_params</code> の名簿には <code>:name</code> だけを書きました。もし「管理者が他人を管理者にできるように」と <code>:admin</code> を名簿に足すと、どうなるでしょうか。</div>
 <div class="sd">フォームに admin の入力欄がなくても、送信されるデータは利用者が自由に書き換えられます。ブラウザの開発者ツールでフォームの HTML に <code>&lt;input name="user[admin]" value="true"&gt;</code> を1行足して送れば、<b>一般ユーザーが自分を管理者にできてしまいます</b>。</div>
@@ -3944,17 +4213,17 @@ user.update(admin: <span class="kw">false</span>)   <span class="cm"># 試した
 <div class="hint"><b>確認：</b>user1 でログインしたまま、もう一度 <code>localhost:3000/users/3/edit</code> を直接開いてください。トップページに戻され、「その操作をする権限がありません。」と表示されれば成功です。</div>
 </div></div>
 
-<div class="step"><div class="snum">10</div><div class="sbody">
+<div class="step" id="ch8-s10"><div class="snum">10</div><div class="sbody">
 <div class="stitle">ビューでもポリシーを使う</div>
 <div class="sd">権限のない操作は止められるようになりましたが、画面には「プロフィールを編集」や「削除」のボタンが出たままです。押すと断られるボタンを見せるのは不親切なので、権限がある人にだけ表示します。ビューでは <code>policy(対象).メソッド名</code> で同じポリシーに聞けます。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/show.html.erb（ボタンの部分）</span></div><pre><span class="kw">&lt;% if policy(@user).edit? %&gt;</span>
   <span class="kw">&lt;%= link_to "プロフィールを編集", edit_user_path(@user), class: "rounded bg-sky-600 px-4 py-2 text-white hover:bg-sky-500" %&gt;</span>
 <span class="kw">&lt;% end %&gt;</span></pre></div>
-<div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/index.html.erb（削除ボタンの部分）</span></div><pre>      <span class="kw">&lt;% if policy(user).destroy? %&gt;</span>
+<div class="pr"><div class="pr-h">自分で書いてみる</div><p>一覧（<code>app/views/users/index.html.erb</code>）の「削除」ボタンも、上の編集ボタンと同じ形で、<code>destroy?</code> が true のときだけ表示しましょう。<code>each</code> の中なので、対象は <code>@user</code> ではなく <code>user</code> です。</p><details class="ans"><summary>答えを見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/index.html.erb（削除ボタンの部分）</span></div><pre>      <span class="kw">&lt;% if policy(user).destroy? %&gt;</span>
         <span class="kw">&lt;%= button_to "削除", user_path(user), method: :delete,
               data: { turbo_confirm: "#{user.name} さんを削除しますか？" },
               class: "rounded bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-500" %&gt;</span>
-      <span class="kw">&lt;% end %&gt;</span></pre></div>
+      <span class="kw">&lt;% end %&gt;</span></pre></div></div></details></div>
 <div class="sdd"><b>ビューは見た目、コントローラが本当の防御：</b>ビューでボタンを隠しても、ステップ7のように URL を直接入れたり、ボタンと同じリクエストを自分で作って送ったりすることはできます。<b>ボタンを隠すのは「親切」のため、コントローラの <code>authorize</code> が「防御」のため</b>です。ビューだけで隠して安心してはいけません。両方とも同じポリシーに聞いているので、ルールを変えるときはポリシーの1か所を直すだけで済みます。</div>
 <div class="hint"><b>確認：</b>① user1 でログインすると、他人のページに編集ボタンが出ず、一覧に削除ボタンが1つも出ない。② admin@example.com でログインし直すと、全員のページに編集ボタンが出て、一覧には自分以外の全員に削除ボタンが出る。③ 管理者で誰かを削除すると、確認のダイアログが出て、削除後に「ユーザーを削除しました。」と表示される。</div>
 </div></div>
@@ -4009,19 +4278,22 @@ user.update(admin: <span class="kw">false</span>)   <span class="cm"># 試した
   <span class="kw">end</span>
 
   permissions <span class="str">:destroy?</span> <span class="kw">do</span>
-    it <span class="str">"一般ユーザーは削除できない"</span> <span class="kw">do</span>
-      expect(subject).not_to permit(taro, hanako)
-    <span class="kw">end</span>
-
-    it <span class="str">"管理者は他人を削除できる"</span> <span class="kw">do</span>
-      expect(subject).to permit(admin, hanako)
-    <span class="kw">end</span>
-
-    it <span class="str">"管理者でも自分自身は削除できない"</span> <span class="kw">do</span>
-      expect(subject).not_to permit(admin, admin)
-    <span class="kw">end</span>
+    <span class="cm"># ← ここに3つのテストを書く（下の「自分で書いてみる」）</span>
   <span class="kw">end</span>
 <span class="kw">end</span></pre></div>
+<div class="pr"><div class="pr-h">自分で書いてみる</div><p><code>permissions :destroy?</code> の中を、上の <code>:update?</code> と同じ形で書きましょう。何を確かめるかは、仕様の <code>user_permissions.yml</code> の destroy の行（本人: ×, 他人: ×, 管理者: ○。管理者でも自分自身は不可）に書いてあります。「一般ユーザーは削除できない」「管理者は他人を削除できる」「管理者でも自分自身は削除できない」の3つです。</p><details class="ans"><summary>答えを見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/policies/user_policy_spec.rb（destroy? の部分）</span></div><pre>  permissions :destroy? do
+    it "一般ユーザーは削除できない" do
+      expect(subject).not_to permit(taro, hanako)
+    end
+
+    it "管理者は他人を削除できる" do
+      expect(subject).to permit(admin, hanako)
+    end
+
+    it "管理者でも自分自身は削除できない" do
+      expect(subject).not_to permit(admin, admin)
+    end
+  end</pre></div></div></details></div>
 <div class="sd"><code>let(:taro) { … }</code> は、テストの中で <code>taro</code> と書いたときに使うデータを決めておく書き方です。<code>build</code> なのでデータベースには保存しません（ポリシーの判断には保存が不要なため）。</div>
 <div class="sd"><b>② URL を直接たたくテスト：</b>画面を通さずにリクエストを送り、データが本当に守られているかを確かめます。<code>spec/requests/users_spec.rb</code> を新規作成します。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/users_spec.rb</span></div><pre><span class="kw">require</span> <span class="str">"rails_helper"</span>
@@ -4149,19 +4421,20 @@ user.update(admin: <span class="kw">false</span>)   <span class="cm"># 試した
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-cont">コンテナ内</span></div><pre>docker compose exec web bundle exec rspec
 <span class="cm"># → 36 examples, 0 failures</span></pre></div>
 <div class="pr"><div class="pr-h">ミニ練習 1（防御を外すとテストが気づく）</div>
-<p><code>users_controller.rb</code> の update の <code>authorize @user</code> の行の先頭に <code>#</code> を付けて、テストを実行しましょう。「他人の名前は変えられない（URL を直接たたいても）」が失敗するはずです。ビューの編集ボタンは隠れたままなので、<b>画面だけ見ていたら気づけない穴</b>を、テストが見つけてくれました。確かめたら元に戻します。</p></div>
+<p><code>users_controller.rb</code> の update の <code>authorize @user</code> の行の先頭に <code>#</code> を付けます。<b>テストを実行する前に</b>、どのテストが失敗するかを予想しましょう。ヒント：ビューの編集ボタンは隠れたままなので、画面だけ見ていても違いは分かりません。予想したら実行して、確かめたら元に戻します。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">output</span><span class="cwhere w-cont">コンテナ内</span></div><pre>  1) ユーザー管理 編集（PATCH /users/:id） 他人の名前は変えられない（URL を直接たたいても）
+     Failure/Error: expect(response).to redirect_to root_path
+
+       Expected response to be a redirect to &lt;http://www.example.com/&gt; but was a redirect to &lt;http://www.example.com/users/66&gt;.</pre></div><p>失敗するのは「他人の名前は変えられない（URL を直接たたいても）」の1つです。花子でログインしているのに太郎の名前が書き換わり、トップページではなく太郎のページ（<code>/users/66</code>。番号は実行のたびに変わります）に移動してしまいました。システムスペックの「他人のページには編集ボタンが出ない」は通ったままです。ボタンはビューが隠しているので、<b>画面だけ見ていたら気づけません</b>。</p></div></details></div>
 </div></div>
 
 <div class="step"><div class="snum">12</div><div class="sbody">
 <div class="stitle">Pull Request を出して取り込む</div>
-<div class="sd">第4章のステップ9・10と同じ流れです。まず、ブランチを GitHub に送ります。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+<div class="sd">第4章のステップ9・10と同じ流れです。今回は、使うコマンドを自分で思い出して進めましょう。ブランチ名は <code>user-management</code>、コミットのメッセージは「ユーザー一覧・編集・削除と、Pundit による認可を追加」です。</div>
+<div class="pr"><div class="pr-h">自分で書いてみる</div><p>① 変更を記録して、ブランチを GitHub に送る　② GitHub で Pull Request を出し、テンプレートを埋めてマージする　③ 手元の main を最新にして、作業ブランチを消す。①と③で打つコマンドを書き出してから、答えと見比べましょう。</p><details class="ans"><summary>答えを見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
 git commit -m <span class="str">"ユーザー一覧・編集・削除と、Pundit による認可を追加"</span>
-git push -u origin user-management</pre></div>
-<div class="sd">GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。最後に手元の main を最新にします。</div>
-<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
+git push -u origin user-management</pre></div><p>② GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。</p><div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
 git pull
-git branch -d user-management</pre></div>
+git branch -d user-management</pre></div></div></details></div>
 </div></div>
 
 </div>
@@ -4186,9 +4459,27 @@ git branch -d user-management</pre></div>
 <div class="section">
 <div class="st">まとめの練習</div>
 <div class="pr"><div class="pr-h">ミニ練習 2（仕様の変更を最後まで通す）</div>
-<p>「一覧は管理者だけが見られる」に仕様が変わったとします。① <code>user_permissions.yml</code> の index を <code>{ 本人: ×, 他人: ×, 管理者: ○ }</code> に変える。② <code>UserPolicy#index?</code> を書き換える。③ ヘッダーの「ユーザー一覧」のリンクを、<code>policy(User).index?</code> のときだけ表示する。④ ポリシーのテストに index? のテストを足し、一覧のテストのログインユーザーを管理者に変えて、すべてのテストが通ることを確かめる。</p></div>
+<p>「一覧は管理者だけが見られる」に仕様が変わったとします。① <code>user_permissions.yml</code> の index を <code>{ 本人: ×, 他人: ×, 管理者: ○ }</code> に変える。② <code>UserPolicy#index?</code> を書き換える。③ ヘッダーの「ユーザー一覧」のリンクを、<code>policy(User).index?</code> のときだけ表示する。④ ポリシーのテストに index? のテストを足し、一覧のテストのログインユーザーを管理者に変えて、すべてのテストが通ることを確かめる。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">yaml</span><span class="cwhere w-edit">エディタ</span><span class="cfile">docs/specs/user_permissions.yml（index の行）</span></div><pre>  index:   { 本人: ×, 他人: ×, 管理者: ○ }   <span class="cm"># 一覧を見る</span></pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/policies/user_policy.rb（index? を書き換える）</span></div><pre>  <span class="cm"># 一覧は管理者だけが見られる</span>
+  def index?
+    user.admin?
+  end</pre></div><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/layouts/_header.html.erb（ユーザー一覧の行）</span></div><pre>        &lt;% if policy(User).index? %&gt;
+          &lt;li&gt;&lt;%= link_to "ユーザー一覧", users_path, class: "hover:underline" %&gt;&lt;/li&gt;
+        &lt;% end %&gt;</pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/policies/user_policy_spec.rb（permissions :update? の上に追加）</span></div><pre>  permissions :index? do
+    it "一般ユーザーは一覧を見られない" do
+      expect(subject).not_to permit(taro, User)
+    end
+
+    it "管理者は一覧を見られる" do
+      expect(subject).to permit(admin, User)
+    end
+  end</pre></div><div class="cb"><div class="ch-bar"><span class="clang">ruby</span><span class="cwhere w-edit">エディタ</span><span class="cfile">spec/requests/users_spec.rb（「25人ずつページに分かれる」の sign_in の行）</span></div><pre>      sign_in admin                                 <span class="cm"># これで合計31人</span></pre></div><p>実行して <code>38 examples, 0 failures</code> になれば成功です。一覧のテストのログインを taro のままにすると、一覧に入れずトップページへ戻されるので、<code>Expected exactly 25 elements matching "#users li", found 0.</code> で失敗します。</p><p><code>policy(User)</code> の <code>User</code> は、特定の1人ではなく「ユーザー全体」を対象にするという意味です（コントローラの <code>authorize User</code> と同じ）。</p></div></details></div>
 <div class="pr"><div class="pr-h">ミニ練習 3</div>
-<p>ユーザーの詳細ページに、管理者のときだけ「管理者」という小さな印（<code>&lt;span class="rounded bg-amber-100 px-2 text-xs text-amber-800"&gt;管理者&lt;/span&gt;</code>）を名前の横に表示しましょう。<code>@user.admin?</code> が使えます。</p></div>
+<p>ユーザーの詳細ページに、管理者のときだけ「管理者」という小さな印（<code>&lt;span class="rounded bg-amber-100 px-2 text-xs text-amber-800"&gt;管理者&lt;/span&gt;</code>）を名前の横に表示しましょう。<code>@user.admin?</code> が使えます。</p><details class="ans"><summary>解答例を見る</summary><div class="ans-b"><div class="cb"><div class="ch-bar"><span class="clang">erb</span><span class="cwhere w-edit">エディタ</span><span class="cfile">app/views/users/show.html.erb（h1 の部分）</span></div><pre>&lt;h1 class="mb-4 text-2xl font-bold"&gt;
+  &lt;%= @user.name %&gt;
+  &lt;% if @user.admin? %&gt;
+    &lt;span class="rounded bg-amber-100 px-2 text-xs text-amber-800"&gt;管理者&lt;/span&gt;
+  &lt;% end %&gt;
+&lt;/h1&gt;</pre></div><p>admin@example.com のページにだけ印が出て、ほかのユーザーのページには出なければ成功です。</p></div></details></div>
 </div>
 
 <div class="section">
@@ -4210,15 +4501,25 @@ git branch -d user-management</pre></div>
 </div>
 
 <div class="section">
+<div class="st">確認の問い</div>
+<p class="x">次の問いに、自分の言葉で答えてみましょう。答えられない問いは、押すと説明している場所に移動します。覚えておく必要はありません。読み返して答えられれば十分です。</p>
+<ul class="kq">
+<li><a href="#ch8-authz" onclick="jump(8,'ch8-authz');return false">認証と認可はどう違う？ 太郎と花子の例で言うと？</a></li>
+<li><a href="#ch8-s5" onclick="jump(8,'ch8-s5');return false">入力エラーで編集画面を表示し直すとき、<code>status: :unprocessable_content</code>（422）を付けるのはなぜ？</a></li>
+<li><a href="#ch8-s8" onclick="jump(8,'ch8-s8');return false"><code>admin</code> を Strong Parameters に入れてはいけないのはなぜ？</a></li>
+<li><a href="#ch8-s10" onclick="jump(8,'ch8-s10');return false">ビューでボタンを隠すだけでは足りず、コントローラでも <code>authorize</code> するのはなぜ？</a></li>
+</ul>
+</div>
+
+<div class="section">
 <div class="st">完了チェックリスト</div>
 <ul class="ck">
-<li>認証と認可の違いを、太郎と花子の例で説明できる</li>
 <li>権限の表を仕様 YAML に書き、それをもとにポリシーを書いた</li>
 <li><code>form_with</code> で編集フォームを作り、入力エラーを表示できた</li>
-<li><code>status:</code> を外すと Turbo で画面が変わらないことを確かめ、422 が必要な理由を説明できる</li>
-<li>admin の列を追加し、Strong Parameters に含めない理由を説明できる</li>
+<li><code>status:</code> を外すと Turbo で画面が変わらないことを確かめた</li>
+<li>admin の列を追加し、Strong Parameters には含めなかった</li>
 <li>Pundit の <code>authorize</code> で、URL を直接たたかれても他人の編集・削除を止められた</li>
-<li>ビューでは <code>policy(…)</code> でボタンを出し分け、「ビューは見た目、コントローラが本当の防御」を説明できる</li>
+<li>ビューでは <code>policy(…)</code> でボタンを出し分けた</li>
 <li>kaminari で一覧を25人ずつに分けた</li>
 <li>ポリシー・URL 直叩き・画面の3種類の認可テストを書き、すべて通った</li>
 </ul>
@@ -4607,6 +4908,13 @@ function go(n){
   var pos = order.indexOf(n);
   var pct = pos < 0 ? 9 : Math.round(((pos+1)/order.length)*100);
   document.getElementById('pf').style.width = pct + '%';
+}
+
+// 確認の問い：章を切り替えてから、説明している場所までスクロールする
+function jump(n, id){
+  go(n);
+  var el = document.getElementById(id);
+  if(el) el.scrollIntoView();
 }
 
 for(var a=0;a<navItems.length;a++){

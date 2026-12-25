@@ -18,7 +18,7 @@
 ## 書くときのルール
 
 - 要約せず教材として書き切る（初版は箇条書きの見出しだけになり「中身が薄い」と指摘された）
-- 全章に入れる要素は `HANDOFF.md` §6。既存の CSS クラス（`.goalbox` `.pre` `.mock` `.cb` + `.cwhere` `.etabs` / `.epanel` `.err` `.pr` `.ck` など）を使う
+- 全章に入れる要素は `HANDOFF.md` §6（ミニ練習の解答例、確認の問い、第6章以降の「自分で書いてみる」を含む。§12）。既存の CSS クラス（`.goalbox` `.pre` `.mock` `.cb` + `.cwhere` `.etabs` / `.epanel` `.err` `.pr` `.ck` など）を使う
 - OS タブは macOS / Windows WSL / Windows ネイティブの3つ
 - 本文・コード中のコメントはすべて日本語
 - 第2章は別アプリ（toy_app）を作らず、sample_app のお試しブランチで scaffold して章末に捨てる（`HANDOFF.md` §9）。後の章で「第2章の〜」と書くときは、お試しブランチで作ったもの（今の sample_app には残っていない）として扱う
