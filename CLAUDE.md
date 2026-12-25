@@ -23,6 +23,7 @@
 - 本文・コード中のコメントはすべて日本語
 - 第2章は別アプリ（toy_app）を作らず、sample_app のお試しブランチで scaffold して章末に捨てる（`HANDOFF.md` §9）。後の章で「第2章の〜」と書くときは、お試しブランチで作ったもの（今の sample_app には残っていない）として扱う
 - 章の順は「第2章 scaffold → 第3章 Ruby → 第4章 静的ページ（HTML 入門）→ 第5章 見た目」（`HANDOFF.md` §10）。HTML のタグの基礎は第4章、CSS と Tailwind は第5章で扱う
+- 第4章以降の章末は Pull Request で main に取り込む。テンプレートは第1章で置く（`HANDOFF.md` §11）
 - パスワードと登録画面は第7章で Devise とまとめて扱う（`HANDOFF.md` §8）。第6章では `has_secure_password` を使わず、登録フォームも自作しない
 
 ## 原典（Rails チュートリアル）の参照

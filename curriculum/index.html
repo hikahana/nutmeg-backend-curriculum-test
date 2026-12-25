@@ -713,6 +713,41 @@ git push -u origin main           <span class="cm"># GitHub へ送信</span></pr
 <div class="hint"><b>確認：</b>GitHub の <code>sample_app</code> のページを再読み込みし、<code>app</code> や <code>Dockerfile</code> などのファイルが並んでいれば完了です。</div>
 </div></div>
 
+<div class="step"><div class="snum">8</div><div class="sbody">
+<div class="stitle">Pull Request のテンプレートを置く</div>
+<div class="sd">第4章からは、各章の作業を <b>Pull Request</b>（プルリクエスト、略してプルリク）という形で main に取り込みます。Pull Request は「このブランチの変更を main に入れてください」と GitHub 上で出す依頼書です（詳しくは第4章で説明します）。</div>
+<div class="sd">依頼書には「何を作ったか」「何を確かめたか」を書きます。毎回同じ見出しを書くのは手間なので、<b>テンプレート</b>（ひな形）を用意しておきます。<code>.github</code> フォルダに決まった名前のファイルを置くと、GitHub が Pull Request を作るたびに中身を自動で入れてくれます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>mkdir .github           <span class="cm"># 名前の先頭の . を忘れずに</span></pre></div>
+<div class="sd">中身は、NUTMEG のチームが実際の開発（Group Manager）で使っているテンプレートを、この教材向けに少し削ったものです。<code>&lt;!-- --&gt;</code> で囲んだ部分はコメントで、Pull Request の画面には表示されません。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">markdown</span><span class="cwhere w-edit">エディタ</span><span class="cfile">.github/pull_request_template.md</span></div><pre><span class="cm">&lt;!-- 全部埋める必要はありませんが、できるだけわかりやすく書いてください --&gt;</span>
+# 概要
+<span class="cm">&lt;!-- 何を作ったかを1〜2行で書く --&gt;</span>
+-
+
+# 実装詳細
+<span class="cm">&lt;!-- 追加・変更したファイルと、その中身を具体的に書く --&gt;</span>
+-
+
+# 画面スクリーンショット等
+<span class="cm">&lt;!-- 画面が変わったときに貼る（なければ空欄でよい） --&gt;</span>
+
+
+# テスト項目
+<span class="cm">&lt;!-- 確かめたことを書き、済んだものは [ ] を [x] にする --&gt;</span>
+- [ ] bundle exec rspec が 0 failures
+- [ ]
+
+# 備考
+<span class="cm">&lt;!-- 実装していて困ったところ・質問など --&gt;</span>
+</pre></div>
+<div class="sd"><code>#</code> で始まる行は見出しになります（Markdown という書き方です）。<code>- [ ]</code> はチェックボックスで、Pull Request の画面でクリックしてチェックを付けられます。チームの開発では、先頭に「対応した Issue（課題票）の番号」を書く欄もあります。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
+git commit -m <span class="str">"Pull Request のテンプレートを追加"</span>
+git push</pre></div>
+<div class="sd">2回目からは <code>git push</code> だけで送れます。ステップ7の <code>-u origin main</code> で「main はいつも origin（GitHub）に送る」と覚えさせたからです。</div>
+<div class="hint"><b>確認：</b>GitHub の sample_app のページに <code>.github</code> フォルダが表示されれば完了です。テンプレートが実際に使われるのは第4章です。</div>
+</div></div>
+
 </div>
 </div>
 
@@ -733,6 +768,7 @@ git push -u origin main           <span class="cm"># GitHub へ送信</span></pr
 <li><code>docker compose up</code> で <code>localhost:3000</code> にページが表示される</li>
 <li>自分で書いた「Hello, world!」がブラウザに表示された</li>
 <li><code>git push</code> して、GitHub 上でコードが見られる状態になった</li>
+<li><code>.github/pull_request_template.md</code> を置いて、GitHub に送った</li>
 <li>自分の PC に Ruby / rbenv を入れずにここまで来られた</li>
 <li>ホストで打つコマンドとコンテナ内で打つコマンドの違いが分かる</li>
 </ul>
@@ -1579,7 +1615,7 @@ nickname ||= <span class="str">"別の名前"</span>    <span class="cm"># =&gt;
     <li>RSpec でページの表示を確かめるテストを書き、実行できる</li>
     <li>テストが失敗（赤）したときの表示を読み、原因の場所を探せる</li>
     <li>ヘルパーにメソッドを書き、全ページのタイトルを1か所で組み立てられる</li>
-    <li>Git のブランチを作って作業し、main に取り込める</li>
+    <li>Git のブランチを作って作業し、Pull Request を出して main に取り込める</li>
   </ul>
 </div>
 
@@ -1594,6 +1630,11 @@ nickname ||= <span class="str">"別の名前"</span>    <span class="cm"># =&gt;
   <div class="t">ページを作る3点セット：ルート・アクション・ビュー</div>
   <div class="d">Rails でページを1枚表示するには、3つの部品が必要です。<b>ルート</b>（<code>config/routes.rb</code>）は「この URL が来たら、このアクションに任せる」という対応表。<b>アクション</b>（コントローラの中のメソッド）は、そのページを表示する前にやる処理。<b>ビュー</b>（<code>app/views/</code> の中の <code>.html.erb</code>）は、表示する HTML そのものです。第2章の scaffold は、この3つを自動で作っていました。</div>
   <span class="a">たとえるなら：お店の案内板（ルート）・担当の店員（アクション）・店員が渡すパンフレット（ビュー）</span>
+</div>
+<div class="pi">
+  <div class="t">Pull Request（プルリクエスト）とは</div>
+  <div class="d">「このブランチの変更を main に取り込んでください」と、GitHub 上で出す依頼です。依頼の画面では、変更したファイルの差分（どの行を足して、どの行を消したか）が一覧で見られます。チームの開発では、ほかの人がこの差分を読んで<b>レビュー</b>（コメントや修正の依頼）をし、問題がなければマージします。この教材では1人なので、自分で差分を見直してから自分でマージします。</div>
+  <span class="a">たとえるなら：書類を提出する前に、上司に「確認お願いします」と回す回覧</span>
 </div>
 <div class="pi">
   <div class="t">自動テストとは</div>
@@ -1903,16 +1944,66 @@ Finished in 0.12 seconds (files took 0.85 seconds to load)
 
 
 <div class="step"><div class="snum">9</div><div class="sbody">
-<div class="stitle">ブランチを main に取り込み、push する</div>
-<div class="sd">作業ブランチでの変更を記録し、main に取り込みます。</div>
+<div class="stitle">ブランチを GitHub に送り、Pull Request を出す</div>
+<div class="sd">この章の作業を、Pull Request を通して main に取り込みます。全体の流れは次のとおりです。</div>
+<div class="flow">
+  <div class="fnode">① push<br><span>ブランチを GitHub へ</span></div>
+  <div class="farr">→</div>
+  <div class="fnode">② Pull Request<br><span>依頼書を書く</span></div>
+  <div class="farr">→</div>
+  <div class="fnode m">③ 見直す<br><span>差分を読む</span></div>
+  <div class="farr">→</div>
+  <div class="fnode v">④ マージ<br><span>GitHub 上で</span></div>
+  <div class="farr">→</div>
+  <div class="fnode">⑤ pull<br><span>手元の main を最新に</span></div>
+</div>
+<div class="sd">まず、作業ブランチの変更を記録して、<b>ブランチのまま</b> GitHub に送ります。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git status                         <span class="cm"># 変更したファイルの一覧を確認</span>
 git add .
 git commit -m <span class="str">"静的ページ（About / Help）、RSpec、full_title を追加"</span>
-git switch main                    <span class="cm"># 本流に戻る</span>
-git merge static-pages             <span class="cm"># static-pages の変更を main に取り込む</span>
-git push                           <span class="cm"># GitHub へ送信</span></pre></div>
-<div class="sd"><code>git switch main</code> した直後は、エディタから About ページのファイルが消えたように見えます。main にはまだ取り込んでいないからです。<code>git merge</code> の後に戻ってきます。</div>
-<div class="hint"><b>確認：</b>GitHub の sample_app のページで、<code>spec</code> フォルダや <code>about.html.erb</code> が見えれば完了です。取り込みが終わったブランチは <code>git branch -d static-pages</code> で消して構いません。</div>
+git push -u origin static-pages    <span class="cm"># static-pages ブランチを GitHub へ送る</span></pre></div>
+<div class="sd"><code>-u origin static-pages</code> は「このブランチは GitHub（origin）の static-pages に送る」と覚えさせる指定です。新しいブランチを初めて送るときだけ必要で、同じブランチで2回目からは <code>git push</code> だけで送れます。</div>
+<div class="sd">次に、ブラウザで GitHub の sample_app のページを開きます。上のほうに「static-pages had recent pushes」という黄色い帯と、<b>Compare &amp; pull request</b> ボタンが出ているので押します。</div>
+<div class="sd">開いた画面で、次の3つを確かめて入力します。</div>
+<ul class="ck">
+<li>上部の矢印が <b>base: main ← compare: static-pages</b> になっている（static-pages の変更を main に入れる、という向き）</li>
+<li>タイトルに「静的ページ（About / Help）とテストを追加」のように、何をしたかを1行で書く</li>
+<li>本文には第1章で置いたテンプレートが入っているので、見出しの下を埋める</li>
+</ul>
+<div class="sd">本文は、たとえば次のように書きます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">markdown</span><span class="cwhere w-edit">GitHub の画面</span></div><pre># 概要
+- About と Help のページを追加し、RSpec でページの表示をテストできるようにした
+
+# 実装詳細
+- docs/specs/pages.yml にページの仕様を書いた
+- StaticPagesController に about / help アクションを追加した
+- full_title ヘルパーで、ページごとのタイトルを組み立てるようにした
+- spec/requests/static_pages_spec.rb を追加した
+
+# 画面スクリーンショット等
+
+
+# テスト項目
+- [x] bundle exec rspec が 0 failures
+- [x] /about と /help をブラウザで開き、タブのタイトルが仕様どおりになっている
+
+# 備考
+- 特になし</pre></div>
+<div class="sd">書けたら <b>Create pull request</b> ボタンを押します。これで依頼書が出ました。</div>
+<div class="sd">最後に、画面上部の <b>Files changed</b> タブを開き、自分の変更を上から読み直します。緑の行が足した行、赤の行が消した行です。デバッグ用に書いた行や、関係ないファイルの変更が混ざっていないかを確かめます。チームの開発では、レビューする人がこの画面で行ごとにコメントを付けます。</div>
+<div class="note"><b>直したいところが見つかったら：</b>手元で直して <code>git add .</code> → <code>git commit</code> → <code>git push</code> すると、同じ Pull Request に変更が追加されます。Pull Request を作り直す必要はありません。</div>
+</div></div>
+
+<div class="step"><div class="snum">10</div><div class="sbody">
+<div class="stitle">マージして、手元の main を最新にする</div>
+<div class="sd">Pull Request の画面の <b>Conversation</b> タブに戻り、下のほうの <b>Merge pull request</b> → <b>Confirm merge</b> の順に押します。表示が紫色の「Merged」に変われば、GitHub 上の main に static-pages の変更が入りました。続けて出る <b>Delete branch</b> ボタンを押すと、GitHub 側の static-pages ブランチが消えます（取り込み済みなので消して構いません）。</div>
+<div class="warn"><b>Merge pull request の横の ▼ は触らずにそのまま押します。</b>▼ からは「Squash and merge」などの別の取り込み方も選べますが、この教材では最初に選ばれている「Create a merge commit」を使います。別の方法を選ぶと、下の <code>git branch -d</code> で消せなくなることがあります。</div>
+<div class="sd">マージは GitHub 上で起きたので、<b>手元の main はまだ古いまま</b>です。<code>git pull</code> で GitHub の最新の状態を取り込みます。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main                    <span class="cm"># 本流に戻る（この時点ではまだ古い）</span>
+git pull                           <span class="cm"># GitHub の main の最新を手元に取り込む</span>
+git branch -d static-pages         <span class="cm"># 取り込み済みの作業ブランチを手元でも消す</span></pre></div>
+<div class="sd"><code>git switch main</code> した直後は、エディタから About ページのファイルが消えたように見えます。手元の main にはまだ取り込んでいないからです。<code>git pull</code> の後に戻ってきます。</div>
+<div class="hint"><b>確認：</b>エディタで <code>app/views/static_pages/about.html.erb</code> が見えて、<code>git branch</code> の一覧が <code>* main</code> だけになっていれば完了です。GitHub の <b>Pull requests</b> タブの <b>Closed</b> を開くと、マージした Pull Request が履歴として残っています。</div>
 </div></div>
 
 </div>
@@ -1924,6 +2015,11 @@ git push                           <span class="cm"># GitHub へ送信</span></p
 <div class="err"><b>「service "web" is not running」と出る</b><br><code>docker compose exec</code> は、サーバーが動いているときにしか使えません。サーバーを起動するか、<code>exec</code> の代わりに <code>run --rm</code> を使ってください。</div>
 <div class="err"><b>「rspec: command not found」「bundle: command not found」と出る</b><br>ホスト（自分の PC）で直接 <code>rspec</code> や <code>bundle</code> を打っています。Ruby はコンテナの中にしかないので、<code>docker compose exec web bundle exec rspec</code> の形で実行してください。</div>
 <div class="err"><b>テストの結果が「0 examples, 0 failures」になる</b><br>テストが1件も見つかっていません。ファイル名が <code>_spec.rb</code> で終わっているか、<code>spec/</code> フォルダの中にあるかを確認してください。</div>
+<div class="err"><b>git push で「fatal: The current branch static-pages has no upstream branch」と出る</b><br>新しいブランチを初めて送るときの <code>-u origin static-pages</code> を付け忘れています。<code>git push -u origin static-pages</code> と打ち直してください。</div>
+<div class="err"><b>GitHub に「Compare &amp; pull request」ボタンが出ない</b><br>push してから時間がたつと帯が消えます。<b>Pull requests</b> タブ → <b>New pull request</b> を押し、compare を <code>static-pages</code> に変えると、同じ画面になります。</div>
+<div class="err"><b>Pull Request の本文が空で、テンプレートが入っていない</b><br>main に <code>.github/pull_request_template.md</code> がありません（第1章のステップ8）。GitHub の sample_app のページで <code>.github</code> フォルダがあるか、ファイル名のつづりが合っているかを確かめてください。いま作っている Pull Request には、第1章のテンプレートの中身を貼り付ければ大丈夫です。</div>
+<div class="err"><b>git branch -d で「warning: deleting branch 'static-pages' that has been merged to 'refs/remotes/origin/static-pages', but not yet merged to HEAD」と出る</b><br><code>git pull</code> より先にブランチを消しました。「GitHub 側では取り込まれているが、手元の main にはまだ入っていない」という警告です。変更は GitHub の main に入っているので消えていません。<code>git pull</code> を実行すれば手元にも戻ってきます。</div>
+<div class="err"><b>git branch -d で「error: The branch 'static-pages' is not fully merged」と出る</b><br>どこにも取り込まれていないブランチを消そうとしています。GitHub の Pull Request が Merged（紫色）になっているか、<code>git pull</code> をしたかを確かめてください。どちらも済んでいるのに出るときは、マージで Squash and merge など別の取り込み方を選んだ可能性があります。変更が main に入っていることを確かめたうえで、<code>git branch -D static-pages</code>（大文字）で消します。</div>
 <div class="err"><b>タイトルのテストだけが失敗する</b><br>テストの期待値と実際のタイトルを1文字ずつ見比べてください。半角と全角の <code>|</code>、前後のスペース、大文字と小文字の違いがよくある原因です。</div>
 </div>
 
@@ -1944,7 +2040,9 @@ git push                           <span class="cm"># GitHub へ送信</span></p
 <li><code>docker compose exec web bundle exec rspec</code> でテストを実行し、0 failures になった</li>
 <li>わざと壊してテストが赤になることを確かめ、失敗の表示から原因の場所を探せた</li>
 <li><code>full_title</code> ヘルパーで、Home のタブは「Sample App」、ほかのページは「ページ名 | Sample App」になった</li>
-<li>ブランチで作業し、main にマージして push した</li>
+<li>ブランチを push し、テンプレートを埋めて Pull Request を出した</li>
+<li>Files changed で自分の差分を見直してから、GitHub 上でマージした</li>
+<li><code>git pull</code> で手元の main を最新にし、作業ブランチを消した</li>
 </ul>
 </div>
 
@@ -2235,12 +2333,15 @@ docker compose run --rm web bin/rails tailwindcss:install</pre></div>
 </div></div>
 
 <div class="step"><div class="snum">10</div><div class="sbody">
-<div class="stitle">取り込んで push する</div>
+<div class="stitle">Pull Request を出して取り込む</div>
+<div class="sd">第4章のステップ9・10と同じ流れです。まず、ブランチを GitHub に送ります。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
 git commit -m <span class="str">"Tailwind を導入し、ヘッダーとフッターを追加"</span>
-git switch main
-git merge layout
-git push</pre></div>
+git push -u origin layout</pre></div>
+<div class="sd">GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。最後に手元の main を最新にします。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
+git pull
+git branch -d layout</pre></div>
 </div></div>
 
 </div>
@@ -2680,12 +2781,15 @@ dup.errors.full_messages    <span class="cm"># =&gt; ["Email has already been ta
 </div></div>
 
 <div class="step"><div class="snum">10</div><div class="sbody">
-<div class="stitle">取り込んで push する</div>
+<div class="stitle">Pull Request を出して取り込む</div>
+<div class="sd">第4章のステップ9・10と同じ流れです。まず、ブランチを GitHub に送ります。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
 git commit -m <span class="str">"User モデルを追加"</span>
-git switch main
-git merge modeling-users
-git push</pre></div>
+git push -u origin modeling-users</pre></div>
+<div class="sd">GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。最後に手元の main を最新にします。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
+git pull
+git branch -d modeling-users</pre></div>
 </div></div>
 
 </div>
@@ -3357,12 +3461,15 @@ docker compose up</pre></div>
 </div></div>
 
 <div class="step"><div class="snum">15</div><div class="sbody">
-<div class="stitle">取り込んで push する</div>
+<div class="stitle">Pull Request を出して取り込む</div>
+<div class="sd">第4章のステップ9・10と同じ流れです。まず、ブランチを GitHub に送ります。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
 git commit -m <span class="str">"Devise で新規登録・ログイン・ログアウトを追加"</span>
-git switch main
-git merge authentication
-git push</pre></div>
+git push -u origin authentication</pre></div>
+<div class="sd">GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。最後に手元の main を最新にします。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
+git pull
+git branch -d authentication</pre></div>
 </div></div>
 
 </div>
@@ -4046,12 +4153,15 @@ user.update(admin: <span class="kw">false</span>)   <span class="cm"># 試した
 </div></div>
 
 <div class="step"><div class="snum">12</div><div class="sbody">
-<div class="stitle">取り込んで push する</div>
+<div class="stitle">Pull Request を出して取り込む</div>
+<div class="sd">第4章のステップ9・10と同じ流れです。まず、ブランチを GitHub に送ります。</div>
 <div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git add .
 git commit -m <span class="str">"ユーザー一覧・編集・削除と、Pundit による認可を追加"</span>
-git switch main
-git merge user-management
-git push</pre></div>
+git push -u origin user-management</pre></div>
+<div class="sd">GitHub で Pull Request を出し、テンプレートを埋めます。Files changed で差分を見直したら、マージします。最後に手元の main を最新にします。</div>
+<div class="cb"><div class="ch-bar"><span class="clang">bash</span><span class="cwhere w-host">ホスト</span></div><pre>git switch main
+git pull
+git branch -d user-management</pre></div>
 </div></div>
 
 </div>
@@ -4348,7 +4458,9 @@ Windows WSL / sample_app の main ブランチ</pre></div>
 <tr><td>作業用のブランチを作る</td><td><code>git switch -c ブランチ名</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
 <tr><td>変更を確かめる</td><td><code>git status</code> / <code>git diff</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
 <tr><td>記録して送る</td><td><code>git add .</code> → <code>git commit -m "…"</code> → <code>git push</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
-<tr><td>ブランチを main に取り込む</td><td><code>git switch main</code> → <code>git merge ブランチ名</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>新しいブランチを初めて GitHub に送る</td><td><code>git push -u origin ブランチ名</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
+<tr><td>ブランチを main に取り込む</td><td>GitHub で Pull Request を出す → Merge pull request</td><td>GitHub</td></tr>
+<tr><td>マージ後に手元の main を最新にする</td><td><code>git switch main</code> → <code>git pull</code> → <code>git branch -d ブランチ名</code></td><td><span class="cwhere w-host">ホスト</span></td></tr>
 </tbody>
 </table>
 </div>
@@ -4377,6 +4489,8 @@ Windows WSL / sample_app の main ブランチ</pre></div>
 <tr><td>リポジトリ</td><td>コードと変更履歴をまとめて保管する場所（第1章）</td></tr>
 <tr><td>コミット / push</td><td>コミットは手元に変更を記録すること。push は記録を GitHub に送ること（第1章）</td></tr>
 <tr><td>ブランチ / マージ</td><td>ブランチは作業用の枝分かれ。マージは枝の変更を本流に取り込むこと（第2章・第4章）</td></tr>
+<tr><td>Pull Request（プルリク）</td><td>ブランチの変更を main に取り込むよう GitHub 上で出す依頼。差分を見てレビューしてからマージする。本文のひな形は .github/pull_request_template.md（第1章・第4章）</td></tr>
+<tr><td>pull</td><td>GitHub にある最新の記録を手元に取り込むこと。push の逆向き（第4章）</td></tr>
 <tr><td>gem / Gemfile / bundle install</td><td>gem は Ruby の部品（ライブラリ）。Gemfile は使う gem の一覧。bundle install でインストールする（第4章）</td></tr>
 <tr><td>カレントディレクトリ</td><td>ターミナルが今いるフォルダ。pwd で確かめ、cd で移動する（第2章）</td></tr>
 <tr><td>Rails コンソール</td><td>アプリの中に入って Ruby を1行ずつ試せる道具（第2章・第3章）</td></tr>
